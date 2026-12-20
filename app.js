@@ -5092,3 +5092,600 @@ renderHomeView('all');
     };
   }
 })();
+(function installFullSimulatorsCenterPart1() {
+  // 1. Убираем вкладку «Карта округов» из верхнего меню
+  document.querySelectorAll('.nav-map').forEach(el => el.remove());
+
+  const css = document.createElement('style');
+  css.textContent = `
+    .sim-tabs-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 22px;
+      border-bottom: 1px solid #183d66; padding-bottom: 14px;
+    }
+    .sim-tab-btn {
+      background: #0a1626; border: 1px solid #1d4e80; color: #cde2f5;
+      padding: 9px 15px; font-size: 13px; font-weight: 800; cursor: pointer;
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      transition: 0.2s;
+    }
+    .sim-tab-btn.active, .sim-tab-btn:hover {
+      background: #00b4ff; color: #050910; border-color: #00b4ff;
+      box-shadow: 0 0 18px rgba(0, 180, 255, 0.4);
+    }
+    .sim-game-canvas {
+      width: 100%; max-width: 820px; height: 400px; display: block; margin: 14px auto;
+      background: #050c14; border: 2px solid #00b4ff;
+      box-shadow: 0 0 28px rgba(0, 180, 255, 0.3); touch-action: none;
+    }
+    .armor-result-banner {
+      padding: 14px 18px; margin-top: 14px; font-size: 15px; font-weight: 800;
+      border-left: 5px solid #00b4ff; background: rgba(0, 180, 255, 0.1);
+    }
+  `;
+  document.head.appendChild(css);
+
+  // 2. Добавляем кнопку «Симуляторы» в верхнее меню и в главный баннер
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-sims')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-sims"><a class="nav-link neon-nav-btn" style="color:#facc15 !important;" onclick="showSimulatorsHub('armor')">Симуляторы</a></li>
+    `);
+  }
+
+  const banner = document.querySelector('.home-banner');
+  if (banner && !document.getElementById('banner-sims-btn')) {
+    banner.insertAdjacentHTML('beforeend', `
+      <button id="banner-sims-btn" class="random-hero-btn" style="background:linear-gradient(90deg,#00b4ff,#0077cc);color:#fff;" onclick="showSimulatorsHub('armor')">🎮 Центр тренажёров (5 игр)</button>
+    `);
+  }
+
+  window.simRenderers = window.simRenderers || {};
+
+  window.showSimulatorsHub = function(tab = 'armor', skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Интерактивные тренажёры и симуляторы • РОСОБОРОНЧПТК';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    const tabs = [
+      ['armor', '🛡️ 1. Пробитие брони'],
+      ['carrier', '✈️ 2. Посадка на «Шторм»'],
+      ['arctic', '🧊 3. Арктический маршрут'],
+      ['sat', '🛰️ 4. Спутник разведки ВКС'],
+      ['builder', '🔧 5. Конструктор ВВТ']
+    ];
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 14px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Тактические симуляторы и тренажёры РОСОБОРОНЧПТК</h2>
+        <div class="sim-tabs-bar">
+          ${tabs.map(([id, label]) => `
+            <button class="sim-tab-btn ${id === tab ? 'active' : ''}" onclick="showSimulatorsHub('${id}', true)">${label}</button>
+          `).join('')}
+        </div>
+        <div id="sim-stage"></div>
+      </div>
+    `;
+
+    const stage = document.getElementById('sim-stage');
+    if (window.simRenderers[tab]) {
+      window.simRenderers[tab](stage);
+    }
+
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'sims', tab }, '', '#sims-' + tab);
+  };
+
+  // --- 1. ИСПЫТАТЕЛЬНЫЙ ПОЛИГОН (ПРОБИТИЕ БРОНИ) ---
+  window.simRenderers.armor = function(stage) {
+    const shells = [
+      { id: 'svinets', name: '125-мм БОПС 3БМ60 «Свинец-2»', pen: 740, dropPerKm: 35, tandem: false },
+      { id: 'kornet', name: '152-мм ПТУР 9М133 «Корнет» (Тандемная)', pen: 1200, dropPerKm: 0, tandem: true },
+      { id: 'rpg26', name: '72,5-мм граната РПГ-26 «Аглень»', pen: 440, dropPerKm: 0, tandem: false },
+      { id: 'arkan', name: '100-мм ПТУР 9М117М1 «Аркан»', pen: 750, dropPerKm: 0, tandem: true }
+    ];
+    const targets = [
+      { id: 't90m', name: 'Лоб башни Т-90М (Композит + ДЗ «Реликт»)', baseArmor: 780, eraBonus: 320 },
+      { id: 't14', name: 'Бронекапсула Т-14 «Армата» (Керамика + «Малахит»)', baseArmor: 900, eraBonus: 380 },
+      { id: 'bmp3', name: 'Борт БМП-3 (Алюминий АБТ-102 + ДЗ «Кактус»)', baseArmor: 160, eraBonus: 260 },
+      { id: 'typhoon', name: 'Бронекорпус Тайфун-К (Класс 6А)', baseArmor: 65, eraBonus: 0 }
+    ];
+
+    stage.innerHTML = `
+      <div class="cmp-grid">
+        <div class="cmp-box">
+          <h3 style="color:#00b4ff; margin:0 0 14px;">Параметры обстрела:</h3>
+          <label style="display:block; color:#8fb3d9; font-size:12px; margin-bottom:4px;">БОЕПРИПАС:</label>
+          <select id="ar-shell" class="cmp-select">${shells.map(s => `<option value="${s.id}">${s.name} (~${s.pen} мм)</option>`).join('')}</select>
+
+          <label style="display:block; color:#8fb3d9; font-size:12px; margin-bottom:4px;">БРОНЕПРЕГРАДА / ЦЕЛЬ:</label>
+          <select id="ar-target" class="cmp-select">${targets.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}</select>
+
+          <label style="display:block; color:#8fb3d9; font-size:13px; margin-bottom:6px;">Дистанция стрельбы: <b id="ar-dist-val" style="color:#00b4ff;">1500 м</b></label>
+          <input id="ar-dist" type="range" min="100" max="4000" step="100" value="1500" style="width:100%; accent-color:#00b4ff; margin-bottom:14px;">
+
+          <label style="display:block; color:#8fb3d9; font-size:13px; margin-bottom:6px;">Угол наклона / встречи: <b id="ar-ang-val" style="color:#facc15;">30°</b></label>
+          <input id="ar-ang" type="range" min="0" max="68" step="2" value="30" style="width:100%; accent-color:#facc15; margin-bottom:16px;">
+
+          <button id="ar-fire-btn" class="btn-go">Произвести контрольный отстрел 💥</button>
+        </div>
+
+        <div class="cmp-box">
+          <h3 style="color:#ffffff; margin:0 0 10px;">Схема взаимодействия с бронепреградой:</h3>
+          <canvas id="armor-sim-canvas" width="440" height="240" style="width:100%; background:#040911; border:1px solid #183d66;"></canvas>
+          <div id="ar-res" class="armor-result-banner">Выберите боеприпас и нажмите «Произвести контрольный отстрел».</div>
+        </div>
+      </div>
+    `;
+
+    const distSl = document.getElementById('ar-dist');
+    const angSl = document.getElementById('ar-ang');
+    distSl.oninput = () => document.getElementById('ar-dist-val').innerText = distSl.value + ' м';
+    angSl.oninput = () => document.getElementById('ar-ang-val').innerText = angSl.value + '°';
+
+    document.getElementById('ar-fire-btn').onclick = () => {
+      const sh = shells.find(x => x.id === document.getElementById('ar-shell').value);
+      const tg = targets.find(x => x.id === document.getElementById('ar-target').value);
+      const distKm = Number(distSl.value) / 1000;
+      const deg = Number(angSl.value);
+      const rad = (deg * Math.PI) / 180;
+
+      const actualPen = Math.max(50, Math.round(sh.pen - sh.dropPerKm * distKm));
+      const effectiveEra = sh.tandem ? Math.round(tg.eraBonus * 0.25) : tg.eraBonus;
+      const effectiveArmor = Math.round((tg.baseArmor + effectiveEra) / Math.max(0.38, Math.cos(rad)));
+      const ricochet = deg >= 64 && !sh.tandem;
+      const penetrated = !ricochet && actualPen >= effectiveArmor;
+
+      const resBox = document.getElementById('ar-res');
+      if (ricochet) {
+        resBox.style.borderLeftColor = '#facc15'; resBox.style.color = '#facc15';
+        resBox.innerHTML = `⚡ РИКОШЕТ! Угол встречи ${deg}° превысил критический порог — снаряд ушёл вверх.`;
+      } else if (penetrated) {
+        resBox.style.borderLeftColor = '#f43f5e'; resBox.style.color = '#ff8fa3';
+        resBox.innerHTML = `💥 БРОНЯ ПРОБИТА! Пробитие: ${actualPen} мм против приведённой стойкости ${effectiveArmor} мм.`;
+      } else {
+        resBox.style.borderLeftColor = '#2ecc71'; resBox.style.color = '#8ce99a';
+        resBox.innerHTML = `🛡️ БРОНЯ ВЫДЕРЖАЛА! Стойкость преграды: ${effectiveArmor} мм (пробитие снаряда: ${actualPen} мм).`;
+      }
+
+      const c = document.getElementById('armor-sim-canvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      ctx.save();
+      ctx.translate(270, 120);
+      ctx.rotate(-rad * 0.65);
+      if (tg.eraBonus > 0) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)'; ctx.strokeStyle = '#facc15';
+        ctx.fillRect(-24, -75, 12, 150); ctx.strokeRect(-24, -75, 12, 150);
+      }
+      ctx.fillStyle = 'rgba(0, 180, 255, 0.28)'; ctx.strokeStyle = '#00b4ff'; ctx.lineWidth = 2;
+      ctx.fillRect(-10, -75, 34, 150); ctx.strokeRect(-10, -75, 34, 150);
+      ctx.restore();
+
+      ctx.strokeStyle = penetrated ? '#f43f5e' : (ricochet ? '#facc15' : '#2ecc71');
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(25, 120); ctx.lineTo(255, 120);
+      if (ricochet) ctx.lineTo(350, 25);
+      else if (penetrated) ctx.lineTo(410, 120);
+      ctx.stroke();
+    };
+  };
+
+  // --- 2. СИМУЛЯТОР ПОСАДКИ НА АВИАНОСЕЦ «ШТОРМ» ---
+  window.simRenderers.carrier = function(stage) {
+    stage.innerHTML = `
+      <div style="text-align:center;">
+        <p style="color:#a8c4e0; font-size:14px;">Управляйте палубным истребителем <b>Су-57К</b> стрелками <b>▲ / ▼</b> (или кликайте выше/ниже самолёта), удерживая его в зелёном коридоре оптической системы «Луна» до зацепа за 4 троса аэрофинишёра!</p>
+        <div style="display:flex; justify-content:center; gap:18px; align-items:center; margin:10px 0;">
+          <span id="car-status" style="color:#00b4ff; font-weight:900;">ГОТОВ К ЗАХОДУ НА ПАЛУБУ</span>
+          <button id="car-start-btn" class="btn-go" style="width:auto; padding:8px 20px;">Начать заход на посадку ✈️</button>
+        </div>
+        <canvas id="carrier-canvas" class="sim-game-canvas" width="800" height="390"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('carrier-canvas');
+    const ctx = canvas.getContext('2d');
+    let planeX = 80, planeY = 120, vy = 0, running = false, resultMsg = '';
+
+    const setPitch = (dir) => { if (running) vy = dir * 2.8; };
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('carrier-canvas')) return;
+      if (e.key === 'ArrowUp') { e.preventDefault(); setPitch(-1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setPitch(1); }
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const my = (e.clientY - r.top) * (canvas.height / r.height);
+      setPitch(my < planeY ? -1 : 1);
+    });
+
+    document.getElementById('car-start-btn').onclick = () => {
+      planeX = 60; planeY = 110; vy = 0.7; running = true; resultMsg = '';
+      document.getElementById('car-status').innerText = 'СНИЖЕНИЕ ПО ГЛИССАДЕ...';
+    };
+
+    function loop() {
+      if (!document.getElementById('carrier-canvas')) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Море и корма авианосца «Шторм»
+      ctx.fillStyle = '#071c33'; ctx.fillRect(0, 320, canvas.width, 70);
+      ctx.fillStyle = '#1b2b3e'; ctx.strokeStyle = '#00b4ff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(460, 320); ctx.lineTo(485, 285); ctx.lineTo(790, 285); ctx.lineTo(790, 320); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // 4 троса аэрофинишёра
+      for (let i = 0; i < 4; i++) {
+        const tx = 530 + i * 38;
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(tx, 281); ctx.lineTo(tx, 289); ctx.stroke();
+      }
+
+      // Оптическая система посадки «Луна» (коридор глиссады)
+      ctx.strokeStyle = 'rgba(46, 204, 113, 0.25)'; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(50, 95); ctx.lineTo(580, 280);
+      ctx.moveTo(50, 155); ctx.lineTo(580, 285); ctx.stroke(); ctx.setLineDash([]);
+
+      if (running) {
+        planeX += 3.1;
+        vy += 0.045; // лёгкая гравитация
+        planeY += vy;
+
+        if (planeX >= 520 && planeY >= 268 && planeY <= 290) {
+          running = false;
+          const wire = Math.min(4, Math.max(1, Math.floor((planeX - 515) / 35) + 1));
+          resultMsg = `✅ ИДЕАЛЬНАЯ ПОСАДКА! Зацеп за ${wire}-й трос аэрофинишёра!`;
+          document.getElementById('car-status').innerText = resultMsg;
+          if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(5);
+        } else if (planeY > 292 || (planeX > 690 && planeY > 275)) {
+          running = false;
+          resultMsg = '❌ ПЕРЕЛЁТ / ЖЁСТКИЙ УДАР О КОРМУ! Уход на второй круг.';
+          document.getElementById('car-status').innerText = resultMsg;
+        }
+      }
+
+      // Силуэт палубного истребителя Су-57К
+      ctx.fillStyle = '#00b4ff';
+      ctx.beginPath();
+      ctx.moveTo(planeX + 26, planeY);
+      ctx.lineTo(planeX - 18, planeY - 9);
+      ctx.lineTo(planeX - 12, planeY);
+      ctx.lineTo(planeX - 22, planeY + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      if (resultMsg) {
+        ctx.fillStyle = 'rgba(5,10,18,0.82)'; ctx.fillRect(140, 145, 520, 60);
+        ctx.fillStyle = resultMsg.startsWith('✅') ? '#2ecc71' : '#f43f5e';
+        ctx.font = 'bold 17px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(resultMsg, 400, 181);
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  };
+})();
+(function installFullSimulatorsCenterPart2() {
+  // 1. Окончательно удаляем кнопку колокольчика/музыки и сдвигаем кнопку салюта правее
+  document.querySelectorAll('.ny-bell-btn').forEach(el => el.remove());
+  const saluteBtn = document.querySelector('.ny-salute-btn');
+  if (saluteBtn) saluteBtn.style.right = '175px';
+
+  window.simRenderers = window.simRenderers || {};
+
+  // --- 3. АРКТИЧЕСКИЙ МАРШРУТ (СЕВЕРНЫЙ МОРСКОЙ ПУТЬ) ---
+  window.simRenderers.arctic = function(stage) {
+    stage.innerHTML = `
+      <div style="text-align:center;">
+        <p style="color:#a8c4e0; font-size:14px;">Проведите атомный ракетный крейсер <b>«Пётр Великий»</b> через дрейфующие айсберги Северного морского пути к полярной базе! Управление: клавиши <b>▲ / ▼</b> или клик выше/ниже корабля.</p>
+        <div style="display:flex; justify-content:center; gap:18px; align-items:center; margin:10px 0;">
+          <span id="arc-status" style="color:#38bdf8; font-weight:900;">КУРС: СЕВЕРНЫЙ МОРСКОЙ ПУТЬ</span>
+          <button id="arc-start-btn" class="btn-go" style="width:auto; padding:8px 20px;">Выйти в рейс 🧊</button>
+        </div>
+        <canvas id="arctic-canvas" class="sim-game-canvas" width="800" height="390"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('arctic-canvas');
+    const ctx = canvas.getContext('2d');
+    let shipY = 195, progress = 0, running = false, msg = '', bergs = [];
+
+    function resetIce() {
+      bergs = Array.from({ length: 9 }, (_, i) => ({
+        x: 240 + i * 110,
+        y: 45 + Math.random() * 290,
+        r: 22 + Math.random() * 18,
+        vy: (Math.random() - 0.5) * 0.9
+      }));
+    }
+    resetIce();
+
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('arctic-canvas') || !running) return;
+      if (e.key === 'ArrowUp') { e.preventDefault(); shipY = Math.max(35, shipY - 18); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); shipY = Math.min(355, shipY + 18); }
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!running) return;
+      const r = canvas.getBoundingClientRect();
+      const my = (e.clientY - r.top) * (canvas.height / r.height);
+      shipY += my < shipY ? -24 : 24;
+      shipY = Math.max(35, Math.min(355, shipY));
+    });
+
+    document.getElementById('arc-start-btn').onclick = () => {
+      shipY = 195; progress = 0; running = true; msg = '';
+      resetIce();
+      document.getElementById('arc-status').innerText = 'ЛЕДОВАЯ ПРОВОДКА... 0%';
+    };
+
+    function loop() {
+      if (!document.getElementById('arctic-canvas')) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Полярное сияние и арктические воды
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      grad.addColorStop(0, 'rgba(46, 204, 113, 0.12)');
+      grad.addColorStop(0.5, 'rgba(0, 180, 255, 0.14)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Полярная база (финиш справа)
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.2)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.fillRect(735, 115, 55, 160);
+      ctx.strokeRect(735, 115, 55, 160);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 11px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('БАЗА СФ', 762, 198);
+
+      // Айсберги
+      bergs.forEach(b => {
+        if (running) {
+          b.x -= 2.4;
+          b.y += b.vy;
+          if (b.y < 35 || b.y > 355) b.vy *= -1;
+          if (b.x < -40) { b.x = 720; b.y = 45 + Math.random() * 290; }
+        }
+        ctx.fillStyle = 'rgba(210, 244, 255, 0.25)';
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y - b.r);
+        ctx.lineTo(b.x + b.r * 0.9, b.y - b.r * 0.2);
+        ctx.lineTo(b.x + b.r * 0.6, b.y + b.r * 0.85);
+        ctx.lineTo(b.x - b.r * 0.75, b.y + b.r * 0.7);
+        ctx.lineTo(b.x - b.r * 0.95, b.y - b.r * 0.3);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        if (running && Math.hypot(110 - b.x, shipY - b.y) < b.r + 16) {
+          running = false;
+          msg = '⚠️ СТОЛКНОВЕНИЕ С АЙСБЕРГОМ! Повреждение носовой обшивки.';
+          document.getElementById('arc-status').innerText = msg;
+        }
+      });
+
+      if (running) {
+        progress += 0.22;
+        document.getElementById('arc-status').innerText = `ПРОЙДЕНО МАРШРУТА: ${Math.min(100, Math.round(progress))}%`;
+        if (progress >= 100) {
+          running = false;
+          msg = '✅ ПОХОД ЗАВЕРШЁН! ТАРКР «Пётр Великий» прибыл на базу Северного флота!';
+          document.getElementById('arc-status').innerText = msg;
+          if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(6);
+        }
+      }
+
+      // Силуэт крейсера «Пётр Великий»
+      ctx.fillStyle = '#00b4ff';
+      ctx.beginPath();
+      ctx.moveTo(155, shipY);
+      ctx.lineTo(132, shipY - 11);
+      ctx.lineTo(72, shipY - 11);
+      ctx.lineTo(65, shipY);
+      ctx.lineTo(72, shipY + 11);
+      ctx.lineTo(132, shipY + 11);
+      ctx.closePath();
+      ctx.fill();
+
+      if (msg) {
+        ctx.fillStyle = 'rgba(5,10,18,0.85)'; ctx.fillRect(110, 155, 580, 62);
+        ctx.fillStyle = msg.startsWith('✅') ? '#2ecc71' : '#f43f5e';
+        ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(msg, 400, 192);
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  };
+
+  // --- 4. ОРБИТАЛЬНЫЙ СКАНЕР ВКС (СПУТНИК РАЗВЕДКИ) ---
+  window.simRenderers.sat = function(stage) {
+    stage.innerHTML = `
+      <div style="text-align:center;">
+        <p style="color:#a8c4e0; font-size:14px;">Водите прицел орбитального спутника оптико-электронной разведки ВКС по квадрату местности, чтобы обнаружить и идентифицировать все 5 замаскированных объектов!</p>
+        <div style="display:flex; justify-content:center; gap:20px; align-items:center; margin:10px 0;">
+          <span style="color:#2ecc71; font-weight:900;">ОБНАРУЖЕНО ОБЪЕКТОВ: <span id="sat-found">0</span> / 5</span>
+          <span id="sat-coords" style="color:#00b4ff; font-family:monospace; font-weight:800;">69°04'N 33°25'E</span>
+          <button id="sat-reset-btn" class="ui-btn" style="padding:6px 14px;">Новый квадрат ↻</button>
+        </div>
+        <canvas id="sat-canvas" class="sim-game-canvas" width="800" height="390" style="cursor:crosshair;"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('sat-canvas');
+    const ctx = canvas.getContext('2d');
+    let mx = 400, my = 195, targets = [];
+
+    const namesPool = ['ПГРК «Ярс»', 'ЗРС С-400 «Триумф»', 'ОТРК «Искандер-М»', 'Колонна Т-90М', 'РЛС «Небо-М»', 'БРК «Берег»'];
+
+    function spawnTargets() {
+      const chosen = [...namesPool].sort(() => Math.random() - 0.5).slice(0, 5);
+      targets = chosen.map((name, i) => ({
+        x: 90 + i * 145 + (Math.random() - 0.5) * 40,
+        y: 75 + Math.random() * 240,
+        name,
+        found: false
+      }));
+      const fEl = document.getElementById('sat-found');
+      if (fEl) fEl.innerText = '0';
+    }
+    spawnTargets();
+
+    document.getElementById('sat-reset-btn').onclick = spawnTargets;
+
+    canvas.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      mx = (e.clientX - r.left) * (canvas.width / r.width);
+      my = (e.clientY - r.top) * (canvas.height / r.height);
+
+      const lat = (68 + (390 - my) * 0.008).toFixed(3);
+      const lon = (32 + mx * 0.012).toFixed(3);
+      const cEl = document.getElementById('sat-coords');
+      if (cEl) cEl.innerText = `${lat}°N  ${lon}°E • ALT 420 KM`;
+
+      let count = 0;
+      targets.forEach(t => {
+        if (!t.found && Math.hypot(mx - t.x, my - t.y) < 58) {
+          t.found = true;
+          if (typeof window.launchHolidaySalute === 'function' && targets.every(x => x.found)) {
+            window.launchHolidaySalute(5);
+          }
+        }
+        if (t.found) count++;
+      });
+      const fEl = document.getElementById('sat-found');
+      if (fEl) fEl.innerText = count;
+    });
+
+    function loop() {
+      if (!document.getElementById('sat-canvas')) return;
+      ctx.fillStyle = '#040a12';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Рельеф и сетка спутника
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.14)';
+      for (let x = 0; x < canvas.width; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      // Объектив спутника (тепловизионный круг)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mx, my, 78, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(46, 204, 113, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = '#2ecc71';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Цели
+      targets.forEach(t => {
+        const inLens = Math.hypot(mx - t.x, my - t.y) < 78;
+        if (t.found || inLens) {
+          ctx.fillStyle = t.found ? '#facc15' : '#2ecc71';
+          ctx.shadowColor = t.found ? '#facc15' : '#2ecc71';
+          ctx.shadowBlur = 12;
+          ctx.fillRect(t.x - 14, t.y - 8, 28, 16);
+          ctx.shadowBlur = 0;
+
+          if (t.found) {
+            ctx.strokeStyle = '#facc15';
+            ctx.strokeRect(t.x - 20, t.y - 14, 40, 28);
+            ctx.font = 'bold 11.5px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(t.name, t.x, t.y - 20);
+          }
+        }
+      });
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  };
+
+  // --- 5. КОНСТРУКТОР МОДИФИКАЦИИ БРОНЕТЕХНИКИ ---
+  window.simRenderers.builder = function(stage) {
+    const chassis = [
+      { name: 'База ОБТ Т-90М (Сварной корпус)', mass: 36, speed: 68 },
+      { name: 'База ОБТ Т-72Б3 (Модернизированная)', mass: 35, speed: 62 },
+      { name: 'Платформа «Армата» (Бронекапсула)', mass: 41, speed: 75 },
+      { name: 'Плавающее шасси БМП-3 (АБТ-102)', mass: 14, speed: 70 }
+    ];
+    const turrets = [
+      { name: 'Необитаемый модуль 125-мм 2А82-1М', mass: 7.5, index: 'М2' },
+      { name: 'Боевое отделение «Прорыв» 125-мм 2А46М-5', mass: 8.2, index: 'М1' },
+      { name: 'Модуль БМПТ (2×30-мм + 4 ПТУР «Атака»)', mass: 8.8, index: 'Т' },
+      { name: 'Башня «Бахча-У» (100-мм + 30-мм)', mass: 3.6, index: 'Ф' }
+    ];
+    const armors = [
+      { name: 'Встроенная ДЗ 3-го поколения «Реликт»', mass: 2.8, prot: 88 },
+      { name: 'ДЗ «Реликт» + КАЗ «Арена-М»', mass: 3.6, prot: 96 },
+      { name: 'КАЗ «Афганит» + ДЗ «Малахит»', mass: 4.1, prot: 99 },
+      { name: 'Навесная ДЗ «Кактус» + решётчатые экраны', mass: 1.9, prot: 72 }
+    ];
+    const engines = [
+      { name: 'Турбодизель В-92С2Ф (1130 л.с.)', hp: 1130, mass: 1.1 },
+      { name: 'Газотурбинный ГТД-1250 (1250 л.с.)', hp: 1250, mass: 1.05 },
+      { name: 'Х-образный дизель 12Н360 (1500 л.с.)', hp: 1500, mass: 1.4 }
+    ];
+
+    stage.innerHTML = `
+      <div class="cmp-grid">
+        <div class="cmp-box">
+          <h3 style="color:#00b4ff; margin:0 0 14px;">Узлы и агрегаты машины:</h3>
+          <label style="color:#8fb3d9; font-size:12px;">1. ШАССИ И КОРПУС:</label>
+          <select id="bld-ch" class="cmp-select">${chassis.map((x, i) => `<option value="${i}">${x.name}</option>`).join('')}</select>
+          <label style="color:#8fb3d9; font-size:12px;">2. БОЕВОЙ МОДУЛЬ / БАШНЯ:</label>
+          <select id="bld-tu" class="cmp-select">${turrets.map((x, i) => `<option value="${i}">${x.name}</option>`).join('')}</select>
+          <label style="color:#8fb3d9; font-size:12px;">3. КОМПЛЕКС ЗАЩИТЫ:</label>
+          <select id="bld-ar" class="cmp-select">${armors.map((x, i) => `<option value="${i}">${x.name}</option>`).join('')}</select>
+          <label style="color:#8fb3d9; font-size:12px;">4. СИЛОВАЯ УСТАНОВКА:</label>
+          <select id="bld-en" class="cmp-select">${engines.map((x, i) => `<option value="${i}">${x.name}</option>`).join('')}</select>
+        </div>
+
+        <div class="cmp-box" id="bld-summary"></div>
+      </div>
+    `;
+
+    function recalc() {
+      const c = chassis[document.getElementById('bld-ch').value];
+      const t = turrets[document.getElementById('bld-tu').value];
+      const a = armors[document.getElementById('bld-ar').value];
+      const e = engines[document.getElementById('bld-en').value];
+
+      const totalMass = (c.mass + t.mass + a.mass + e.mass).toFixed(1);
+      const hpPerTon = (e.hp / Number(totalMass)).toFixed(1);
+      const maxSpeed = Math.min(88, Math.round(c.speed * (Number(hpPerTon) / 23.5)));
+
+      document.getElementById('bld-summary').innerHTML = `
+        <div class="struct-badge">ПРОЕКТ КБ РОСОБОРОНЧПТК (ГРУППА ОП-16)</div>
+        <h3 style="color:#facc15; font-size:22px; margin:6px 0 14px;">Индекс образца: «Объект-16${t.index}»</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+          <div class="stat-card"><div class="stat-val">${totalMass} т</div><div class="stat-lbl">Боевая масса</div></div>
+          <div class="stat-card"><div class="stat-val">${hpPerTon} л.с./т</div><div class="stat-lbl">Удельная мощность</div></div>
+          <div class="stat-card"><div class="stat-val">${maxSpeed} км/ч</div><div class="stat-lbl">Расчётная скорость</div></div>
+          <div class="stat-card"><div class="stat-val">${a.prot}%</div><div class="stat-lbl">Индекс живучести</div></div>
+        </div>
+        <p style="color:#c8def5; font-size:13.5px; line-height:1.6;">
+          Конфигурация объединяет <b>${c.name.toLowerCase()}</b>, <b>${t.name.toLowerCase()}</b>, <b>${a.name.toLowerCase()}</b> и <b>${e.name.toLowerCase()}</b>.
+        </p>
+      `;
+    }
+
+    ['bld-ch', 'bld-tu', 'bld-ar', 'bld-en'].forEach(id => {
+      document.getElementById(id).onchange = recalc;
+    });
+    recalc();
+  };
+})();
