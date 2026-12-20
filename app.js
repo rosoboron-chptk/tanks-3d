@@ -2959,3 +2959,564 @@ renderHomeView('all');
     window.showHome('all', true);
   }
 })();
+(function initSuperPackPart1() {
+  const spCss = document.createElement('style');
+  spCss.textContent = `
+    body.mode-nvg {
+      filter: hue-rotate(85deg) saturate(1.8) contrast(1.15) brightness(0.95) !important;
+    }
+    body.mode-thermal {
+      filter: invert(0.92) hue-rotate(180deg) contrast(1.3) !important;
+    }
+
+    .hud-dock {
+      position: fixed; left: 18px; bottom: 18px; z-index: 140;
+      display: flex; gap: 8px; flex-wrap: wrap; max-width: 60vw;
+    }
+    .hud-pill-btn {
+      background: rgba(6, 13, 24, 0.92); border: 1px solid #00b4ff;
+      color: #00b4ff; font-size: 11.5px; font-weight: 800;
+      letter-spacing: 0.6px; padding: 7px 12px; cursor: pointer;
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      box-shadow: 0 0 14px rgba(0, 180, 255, 0.25); transition: 0.2s;
+    }
+    .hud-pill-btn:hover, .hud-pill-btn.active {
+      background: #00b4ff; color: #050910;
+    }
+
+    .ny-gift-btn {
+      background: linear-gradient(90deg, #f43f5e 0%, #e11d48 100%);
+      color: #ffffff; border: none; font-size: 13px; font-weight: 900;
+      letter-spacing: 0.8px; padding: 10px 18px; cursor: pointer;
+      margin-top: 14px; margin-left: 12px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.55); text-transform: uppercase;
+      transition: 0.25s;
+    }
+    .ny-gift-btn:hover { transform: translateY(-2px); box-shadow: 0 0 28px #f43f5e; }
+    body.ny-off .ny-gift-btn { display: none !important; }
+
+    .log-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 12px 16px; margin-bottom: 10px;
+      background: rgba(0, 180, 255, 0.06); border: 1px solid #183d66;
+      border-left: 4px solid #00b4ff; flex-wrap: wrap;
+    }
+    .log-qty-ctrl { display: flex; align-items: center; gap: 10px; }
+    .log-qty-btn {
+      width: 30px; height: 30px; background: #0a1626; border: 1px solid #00b4ff;
+      color: #00b4ff; font-weight: 900; font-size: 16px; cursor: pointer;
+    }
+    .log-qty-btn:hover { background: #00b4ff; color: #050910; }
+
+    #radar-game-canvas {
+      width: 100%; max-width: 780px; height: 420px; display: block; margin: 16px auto;
+      background: radial-gradient(circle, #0a221c 0%, #050c14 100%);
+      border: 2px solid #00b4ff; box-shadow: 0 0 30px rgba(0, 180, 255, 0.3);
+      cursor: crosshair; touch-action: none;
+    }
+  `;
+  document.head.appendChild(spCss);
+
+  // 1. Встроенный тактический синтезатор звука (без внешних mp3)
+  let soundEnabled = false;
+  let audioCtx = null;
+
+  window.playTacSound = function(type = 'ping') {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'ping') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (type === 'boom') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (type === 'chime') {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + idx * 0.12);
+          g.gain.setValueAtTime(0.09, now + idx * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.45);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + idx * 0.12); o.stop(now + idx * 0.12 + 0.46);
+        });
+      }
+    } catch (e) {}
+  };
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button, .roe-prod-card, .tank-card, .nav-link')) {
+      window.playTacSound('ping');
+    }
+  });
+
+  // 2. Левая нижняя панель: Звук + Режим ПНВ / Тепловизор
+  const dock = document.createElement('div');
+  dock.className = 'hud-dock';
+  dock.innerHTML = `
+    <button id="btn-hud-sound" class="hud-pill-btn">🔇 Звук: ВЫКЛ</button>
+    <button id="btn-hud-vision" class="hud-pill-btn">👁️ Оптика: ОБЫЧНАЯ</button>
+  `;
+  document.body.appendChild(dock);
+
+  const sndBtn = document.getElementById('btn-hud-sound');
+  sndBtn.onclick = () => {
+    soundEnabled = !soundEnabled;
+    sndBtn.innerText = soundEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+    sndBtn.classList.toggle('active', soundEnabled);
+    if (soundEnabled) window.playTacSound('chime');
+  };
+
+  let visionMode = 0;
+  const visBtn = document.getElementById('btn-hud-vision');
+  visBtn.onclick = () => {
+    visionMode = (visionMode + 1) % 3;
+    document.body.classList.remove('mode-nvg', 'mode-thermal');
+    if (visionMode === 1) {
+      document.body.classList.add('mode-nvg');
+      visBtn.innerText = '🟢 Оптика: ПНВ';
+      visBtn.classList.add('active');
+    } else if (visionMode === 2) {
+      document.body.classList.add('mode-thermal');
+      visBtn.innerText = '⚪ Оптика: ТЕПЛОВИЗОР';
+      visBtn.classList.add('active');
+    } else {
+      visBtn.innerText = '👁️ Оптика: ОБЫЧНАЯ';
+      visBtn.classList.remove('active');
+    }
+  };
+
+  // 3. Новогодний ящик ВВТ в главном баннере
+  const banner = document.querySelector('.home-banner');
+  if (banner && !document.getElementById('ny-gift-box-btn')) {
+    banner.insertAdjacentHTML('beforeend', `
+      <button id="ny-gift-box-btn" class="ny-gift-btn" onclick="openNewYearGiftModal()">🎁 Новогодний ящик ВВТ</button>
+    `);
+  }
+
+  window.openNewYearGiftModal = function() {
+    if (typeof items === 'undefined' || !items.length) return;
+    const giftItem = items[Math.floor(Math.random() * items.length)];
+    if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(6);
+    window.playTacSound('chime');
+
+    const oldModal = document.getElementById('ny-gift-overlay');
+    if (oldModal) oldModal.remove();
+
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="ny-gift-overlay" style="position:fixed;inset:0;background:rgba(3,7,14,0.88);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div class="quiz-card" style="max-width:480px;width:100%;text-align:center;border-left:5px solid #facc15;position:relative;">
+          <div class="struct-badge" style="color:#facc15;">🎄 С НОВЫМ 2027 ГОДОМ, ГРУППА ОП-16 (ЧПТК)!</div>
+          <h3 style="color:#ffffff;margin:8px 0 12px;">Ваш новогодний образец дня:</h3>
+          <div style="height:160px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+            <img src="${giftItem.hero}" alt="${giftItem.name}" style="max-height:150px;max-width:100%;object-fit:contain;" onerror="handleImgFallback(this)">
+          </div>
+          <div style="color:#00b4ff;font-size:19px;font-weight:900;margin-bottom:8px;">${giftItem.name}</div>
+          <p style="color:#c8def5;font-size:13.5px;margin-bottom:18px;">${giftItem.short}</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn-go" style="width:auto;padding:10px 20px;" onclick="document.getElementById('ny-gift-overlay').remove(); openTank('${giftItem.id}');">Осмотреть в 3D →</button>
+            <button class="ui-btn" style="padding:10px 18px;" onclick="document.getElementById('ny-gift-overlay').remove();">Закрыть</button>
+          </div>
+        </div>
+      </div>
+    `);
+  };
+})();
+(function initSuperPackPart2() {
+  const sp2Css = document.createElement('style');
+  sp2Css.textContent = `
+    /* 1. Снежные сугробы сверху на карточках в новогоднем режиме */
+    body:not(.ny-off) .tank-card,
+    body:not(.ny-off) .feature-box {
+      border-top: 4px solid #e0f7ff !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 -4px 16px rgba(224, 247, 255, 0.35) !important;
+    }
+
+    /* 2. Снежный шлейф за курсором */
+    .cursor-snowflake {
+      position: fixed;
+      pointer-events: none;
+      color: #bceeff;
+      font-size: 13px;
+      text-shadow: 0 0 8px #00b4ff;
+      z-index: 350;
+      animation: cursorSnowFade 0.85s ease-out forwards;
+    }
+    @keyframes cursorSnowFade {
+      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, 18px) scale(0.4) rotate(120deg); }
+    }
+    body.ny-off .cursor-snowflake { display: none !important; }
+  `;
+  document.head.appendChild(sp2Css);
+
+  // Снежный шлейф при движении мыши
+  let lastSpark = 0;
+  document.addEventListener('mousemove', (e) => {
+    if (document.body.classList.contains('ny-off')) return;
+    const modal = document.getElementById('viewer-modal');
+    if (modal && modal.style.display === 'block') return;
+    const now = Date.now();
+    if (now - lastSpark < 55) return;
+    lastSpark = now;
+
+    const sp = document.createElement('div');
+    sp.className = 'cursor-snowflake';
+    sp.innerText = Math.random() > 0.5 ? '❄' : '✦';
+    sp.style.left = e.clientX + 'px';
+    sp.style.top = e.clientY + 'px';
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 850);
+  });
+
+  // Добавляем вкладки «Логистика ОП-16» и «Полигон ПВО» в верхнее меню
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-logistics')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-logistics"><a class="nav-link neon-nav-btn" onclick="showLogisticsPage()">Логистика ОП-16</a></li>
+      <li class="nav-item nav-radar"><a class="nav-link neon-nav-btn" onclick="showRadarGamePage()">Полигон ПВО</a></li>
+    `);
+  }
+
+  // --- МОДУЛЬ 1: КАЛЬКУЛЯТОР ВОИНСКОГО ЭШЕЛОНА (ЧПТК ОП-16) ---
+  const logUnits = [
+    { id: 't90m', name: 'ОБТ Т-90М «Прорыв»', mass: 48.0, len: 9.5, oversized: true },
+    { id: 't80', name: 'ОБТ Т-80БВМ', mass: 46.0, len: 9.6, oversized: true },
+    { id: 'bmp3k', name: 'БМП-3 (ДЗ «Кактус»)', mass: 20.5, len: 7.2, oversized: false },
+    { id: 'btr82at', name: 'БТР-82АТ', mass: 16.0, len: 7.6, oversized: false },
+    { id: 'koalitsiya', name: 'САУ 2С35 «Коалиция-СВ»', mass: 48.0, len: 11.9, oversized: true },
+    { id: 'torm2', name: 'ЗРК 9К332 «Тор-М2»', mass: 34.0, len: 7.5, oversized: true },
+    { id: 'kamaz', name: 'КамАЗ-5350 «Мустанг»', mass: 15.5, len: 7.9, oversized: false }
+  ];
+  const logCounts = { t90m: 2, t80: 0, bmp3k: 3, btr82at: 0, koalitsiya: 0, torm2: 1, kamaz: 2 };
+
+  window.changeLogQty = function(id, delta) {
+    logCounts[id] = Math.max(0, Math.min(30, (logCounts[id] || 0) + delta));
+    showLogisticsPage(true);
+  };
+
+  window.showLogisticsPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Калькулятор воинских перевозок и логистики • ЧПТК ОП-16';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    let totalUnits = 0, totalMass = 0, heavyTrailers = 0, railPlatforms = 0, marchLength = 0;
+    logUnits.forEach(u => {
+      const q = logCounts[u.id] || 0;
+      totalUnits += q;
+      totalMass += q * u.mass;
+      if (u.oversized) heavyTrailers += q;
+      railPlatforms += u.mass > 30 ? q : Math.ceil(q / 2);
+      marchLength += q * (u.len + 25);
+    });
+    const fuel100km = Math.round(totalMass * 2.4 + heavyTrailers * 45);
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Расчёт воинского эшелона и автоколонны (Отделение транспорта и логистики ЧПТК)</h2>
+        <div class="cmp-grid">
+          <div class="cmp-box">
+            <h3 style="margin:0 0 14px; color:#00b4ff;">Состав перевозимой техники:</h3>
+            ${logUnits.map(u => `
+              <div class="log-row">
+                <div>
+                  <b style="color:#ffffff; font-size:14px;">${u.name}</b>
+                  <div style="color:#8fb3d9; font-size:12px;">Масса: ${u.mass} т • ${u.oversized ? 'Требует трал ЧМЗАП-9990' : 'Своим ходом / ЖД-платформа'}</div>
+                </div>
+                <div class="log-qty-ctrl">
+                  <button class="log-qty-btn" onclick="changeLogQty('${u.id}', -1)">−</button>
+                  <span style="color:#00b4ff; font-weight:900; min-width:24px; text-align:center;">${logCounts[u.id] || 0}</span>
+                  <button class="log-qty-btn" onclick="changeLogQty('${u.id}', 1)">+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="cmp-box">
+            <h3 style="margin:0 0 14px; color:#facc15;">Итоговая сводка логиста ОП-16:</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+              <div class="stat-card"><div class="stat-val">${totalUnits} ед.</div><div class="stat-lbl">Всего техники</div></div>
+              <div class="stat-card"><div class="stat-val">${totalMass.toFixed(1)} т</div><div class="stat-lbl">Общая масса груза</div></div>
+              <div class="stat-card"><div class="stat-val">${heavyTrailers} шт.</div><div class="stat-lbl">Тягачей с тралом ЧМЗАП-9990</div></div>
+              <div class="stat-card"><div class="stat-val">${railPlatforms} шт.</div><div class="stat-lbl">Ж/Д платформ (4-осных)</div></div>
+              <div class="stat-card"><div class="stat-val">${(marchLength / 1000).toFixed(2)} км</div><div class="stat-lbl">Длина маршевой колонны</div></div>
+              <div class="stat-card"><div class="stat-val">~${fuel100km} л</div><div class="stat-lbl">Расход ДТ на 100 км</div></div>
+            </div>
+            <button class="btn-go" onclick="openTank('chmzap')">Открыть 3D-модель автопоезда ЧМЗАП-9990 →</button>
+          </div>
+        </div>
+      </div>
+    `;
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'logistics' }, '', '#logistics');
+  };
+
+  // --- МОДУЛЬ 2: МИНИ-ИГРА «НОВОГОДНИЙ ПЕРЕХВАТ ПВО» ---
+  window.showRadarGamePage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Тактический радар ПВО • Новогодний полигон';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align:center;">
+        <div style="margin-bottom: 14px; text-align:left;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title" style="text-align:left;">Тактический радар ПВО • Перехват воздушных целей</h2>
+        <p style="color:#a8c4e0; font-size:14px;">Кликайте мышкой (или пальцем) по целям на радаре! Обычный БПЛА = <b>+10 очков</b>, Новогодний бонус 🎁 = <b>+30 очков</b>.</p>
+        <div style="display:flex; justify-content:center; gap:24px; font-size:16px; font-weight:900; margin:10px 0;">
+          <span style="color:#00b4ff;">СЧЁТ: <span id="rg-score">0</span></span>
+          <span style="color:#facc15;">ВРЕМЯ: <span id="rg-time">30</span> сек.</span>
+          <button id="rg-start-btn" class="btn-go" style="width:auto; padding:6px 18px;">Запустить радар ▶</button>
+        </div>
+        <canvas id="radar-game-canvas" width="760" height="400"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('radar-game-canvas');
+    const ctx = canvas.getContext('2d');
+    let score = 0, timeLeft = 30, running = false, sweep = 0, targets = [], blasts = [], timerInt = null;
+
+    function spawnTarget() {
+      const isGift = Math.random() < 0.28;
+      const fromLeft = Math.random() < 0.5;
+      targets.push({
+        x: fromLeft ? -20 : canvas.width + 20,
+        y: 45 + Math.random() * (canvas.height - 90),
+        vx: (fromLeft ? 1 : -1) * (1.8 + Math.random() * 2.2),
+        vy: (Math.random() - 0.5) * 1.1,
+        r: isGift ? 22 : 18,
+        isGift
+      });
+    }
+
+    function shootAt(clientX, clientY) {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mx = (clientX - rect.left) * scaleX;
+      const my = (clientY - rect.top) * scaleY;
+
+      let hit = false;
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        if (Math.hypot(mx - t.x, my - t.y) <= t.r + 14) {
+          score += t.isGift ? 30 : 10;
+          document.getElementById('rg-score').innerText = score;
+          blasts.push({ x: t.x, y: t.y, r: 6, alpha: 1, col: t.isGift ? '#facc15' : '#00b4ff' });
+          if (typeof window.playTacSound === 'function') window.playTacSound(t.isGift ? 'chime' : 'boom');
+          targets.splice(i, 1);
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) blasts.push({ x: mx, y: my, r: 4, alpha: 0.7, col: '#f43f5e' });
+    }
+
+    canvas.addEventListener('pointerdown', (e) => shootAt(e.clientX, e.clientY));
+
+    document.getElementById('rg-start-btn').onclick = () => {
+      score = 0; timeLeft = 30; targets = []; blasts = []; running = true;
+      document.getElementById('rg-score').innerText = '0';
+      document.getElementById('rg-time').innerText = '30';
+      clearInterval(timerInt);
+      timerInt = setInterval(() => {
+        timeLeft--;
+        const tEl = document.getElementById('rg-time');
+        if (tEl) tEl.innerText = timeLeft;
+        if (timeLeft <= 0) {
+          running = false;
+          clearInterval(timerInt);
+          if (score >= 80 && typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(6);
+        }
+      }, 1000);
+    };
+
+    function loop() {
+      if (!document.getElementById('radar-game-canvas')) { clearInterval(timerInt); return; }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Сетка радара
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.22)';
+      ctx.lineWidth = 1;
+      [65, 130, 195].forEach(rad => {
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke();
+
+      // Луч радара
+      sweep += 0.035;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(sweep);
+      const grad = ctx.createLinearGradient(0, 0, 220, 0);
+      grad.addColorStop(0, 'rgba(0, 180, 255, 0.35)');
+      grad.addColorStop(1, 'rgba(0, 180, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 220, -0.25, 0.25); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      if (running && Math.random() < 0.045 && targets.length < 7) spawnTarget();
+
+      // Цели
+      ctx.font = '22px "Segoe UI Emoji", Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = targets.length - 1; i >= 0; i--) {
+        const t = targets[i];
+        t.x += t.vx; t.y += t.vy;
+        ctx.fillText(t.isGift ? '🎁' : '🛩️', t.x, t.y);
+        if (t.x < -40 || t.x > canvas.width + 40) targets.splice(i, 1);
+      }
+
+      // Взрывы
+      for (let i = blasts.length - 1; i >= 0; i--) {
+        const b = blasts[i];
+        b.r += 2.2; b.alpha -= 0.04;
+        if (b.alpha <= 0) { blasts.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = b.alpha;
+        ctx.strokeStyle = b.col;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      if (!running && timeLeft === 0) {
+        ctx.fillStyle = 'rgba(5, 10, 18, 0.82)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 26px Arial';
+        ctx.fillText(`СТРЕЛЬБЫ ОКОНЧЕНЫ! ИТОГОВЫЙ СЧЁТ: ${score}`, cx, cy);
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'radar' }, '', '#radar');
+  };
+
+  // --- МОДУЛЬ 3: ОБНОВЛЁННЫЙ ДИНАМИЧЕСКИЙ ТЕСТ ВВТ С ФОТО ---
+  const catNames = {
+    land: 'Сухопутные войска', air: 'Воздушно-космические силы (ВКС)',
+    navy: 'Военно-Морской Флот (ВМФ)', ad: 'Противовоздушная оборона (ПВО)',
+    uav: 'Беспилотные летательные аппараты (БПЛА)', small: 'Стрелковое и переносное вооружение'
+  };
+  const shuffle = (arr) => {
+    const c = [...arr];
+    for (let i = c.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [c[i], c[j]] = [c[j], c[i]];
+    }
+    return c;
+  };
+
+  window.showQuizPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Динамический тест-тренажёр по ВВТ • ЧПТК ОП-16';
+
+    const box = document.getElementById('catalog-container');
+    if (!box || typeof items === 'undefined') return;
+
+    const pool = shuffle(items);
+    const questions = [];
+    for (let i = 0; i < pool.length && questions.length < 10; i++) {
+      const t = pool[i];
+      const others = shuffle(items.filter(x => x.id !== t.id));
+      const mode = questions.length % 3;
+      if (mode === 0 && t.hero) {
+        const opts = shuffle([t.name, others[0].name, others[1].name, others[2].name]);
+        questions.push({ q: 'Определите образец техники по фотографии:', img: t.hero, opts, ans: opts.indexOf(t.name) });
+      } else if (mode === 1) {
+        const opts = shuffle([t.name, others[0].name, others[1].name, others[2].name]);
+        questions.push({ q: `Какой образец соответствует описанию: «${t.short}»?`, img: null, opts, ans: opts.indexOf(t.name) });
+      } else {
+        const wrongCats = shuffle(Object.keys(catNames).filter(c => c !== t.cat)).slice(0, 3).map(c => catNames[c]);
+        const corr = catNames[t.cat];
+        const opts = shuffle([corr, ...wrongCats]);
+        questions.push({ q: `К какому разделу Вооружённых Сил относится ${t.name}?`, img: null, opts, ans: opts.indexOf(corr) });
+      }
+    }
+
+    let step = 0, score = 0;
+    function renderQ() {
+      if (step >= questions.length) {
+        if (score >= 7 && typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(6);
+        box.innerHTML = `
+          <div style="grid-column:1/-1;">
+            <div style="margin-bottom:18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+            <div class="quiz-card" style="text-align:center;">
+              <div class="struct-badge">РЕЗУЛЬТАТ ПРОВЕРКИ ЗНАНИЙ</div>
+              <h2 style="font-size:28px;color:#ffffff;margin:10px 0;">Ваш счёт: ${score} из ${questions.length}</h2>
+              <button class="btn-go" style="width:auto;padding:12px 26px;" onclick="showQuizPage(true)">Новый случайный вариант теста ↻</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      const q = questions[step];
+      box.innerHTML = `
+        <div style="grid-column:1/-1;">
+          <div style="margin-bottom:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button>
+            <button class="ui-btn" onclick="showQuizPage(true)">↻ Сменить набор вопросов</button>
+          </div>
+          <div class="quiz-card">
+            <div class="struct-badge">ВОПРОС ${step + 1} ИЗ ${questions.length} • БАЛЛЫ: ${score}</div>
+            <h3 style="color:#ffffff;font-size:20px;margin:8px 0 16px;">${q.q}</h3>
+            ${q.img ? `<div style="height:185px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;"><img src="${q.img}" style="max-height:175px;max-width:100%;object-fit:contain;" onerror="handleImgFallback(this)"></div>` : ''}
+            <div>${q.opts.map((o, idx) => `<button class="quiz-opt" data-idx="${idx}">${o}</button>`).join('')}</div>
+            <div id="q-next" style="margin-top:16px;display:none;"><button id="q-next-btn" class="btn-go" style="width:auto;padding:10px 24px;">Следующий вопрос →</button></div>
+          </div>
+        </div>
+      `;
+      const btns = box.querySelectorAll('.quiz-opt');
+      btns.forEach(b => b.onclick = () => {
+        const ch = Number(b.dataset.idx);
+        btns.forEach((el, i) => {
+          el.disabled = true;
+          if (i === q.ans) el.classList.add('correct');
+          else if (i === ch) el.classList.add('wrong');
+        });
+        if (ch === q.ans) score++;
+        document.getElementById('q-next').style.display = 'block';
+      });
+      document.getElementById('q-next-btn').onclick = () => { step++; renderQ(); };
+    }
+    renderQ();
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'quiz' }, '', '#quiz');
+  };
+})();
