@@ -6431,3 +6431,6 @@ renderHomeView('all');
     });
   })();
 } catch (e) {}
+;try {
+  document.querySelectorAll('#ny-simple-music-btn, #ny-simple-player').forEach(el => el.remove());
+} catch (e) {}
