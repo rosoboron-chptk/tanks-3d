@@ -3767,3 +3767,811 @@ renderHomeView('all');
     };
   }
 })();
+(function cleanUpAndInteractiveTree() {
+  // 1. Удаляем катающийся танк, радиоэфир и кнопку оптики
+  document.querySelectorAll('.ny-tank-convoy, #tac-radio-feed, .hud-dock').forEach(el => el.remove());
+
+  // 2. Переставляем ёлочку левее (чтобы не мешала Спасской башне) и делаем её интерактивной (можно наряжать кликами!)
+  const oldTree = document.querySelector('.ny-tree-badge');
+  if (oldTree) oldTree.remove();
+
+  const banner = document.querySelector('.home-banner');
+  if (banner) {
+    banner.insertAdjacentHTML('beforeend', `
+      <div id="interactive-ny-tree" title="Кликайте по ёлке, чтобы повесить игрушки!" style="
+        position: absolute; right: 325px; bottom: 14px; width: 82px; height: 96px;
+        cursor: pointer; z-index: 6; pointer-events: auto;
+        filter: drop-shadow(0 0 14px rgba(0, 180, 255, 0.7));
+        transition: transform 0.2s;
+      ">
+        <svg viewBox="0 0 80 96" fill="none" stroke="#00b4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;">
+          <polygon id="tree-star" points="40,4 43,12 51,12.5 45,17.5 47,25 40,20.5 33,25 35,17.5 29,12.5 37,12" stroke="#facc15" fill="rgba(250,204,21,0.18)"/>
+          <path d="M40 22 L22 44 H32 L17 64 H30 L12 84 H68 L50 64 H63 L48 44 H58 Z" fill="rgba(0,180,255,0.1)"/>
+          <rect x="35" y="84" width="10" height="9" stroke="#38bdf8"/>
+          <!-- Игрушки на ёлке (зажигаются по клику) -->
+          <circle class="tree-orn" cx="35" cy="36" r="3.4" fill="#f43f5e" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="46" cy="40" r="3.4" fill="#facc15" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="29" cy="54" r="3.6" fill="#2ecc71" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="42" cy="57" r="3.6" fill="#00b4ff" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="52" cy="55" r="3.4" fill="#f43f5e" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="24" cy="75" r="3.8" fill="#facc15" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="40" cy="73" r="3.8" fill="#a855f7" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="56" cy="76" r="3.8" fill="#2ecc71" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+        </svg>
+        <div id="tree-hint-lbl" style="text-align:center; font-size:9.5px; font-weight:800; color:#facc15; letter-spacing:0.5px; margin-top:-6px; text-shadow:0 0 6px #000;">НАРЯДИ МЕНЯ ✨</div>
+      </div>
+    `);
+
+    const treeWrap = document.getElementById('interactive-ny-tree');
+    let ornCount = 0;
+    treeWrap.onclick = () => {
+      const orns = treeWrap.querySelectorAll('.tree-orn');
+      const hint = document.getElementById('tree-hint-lbl');
+      const star = document.getElementById('tree-star');
+
+      treeWrap.style.transform = 'scale(1.08)';
+      setTimeout(() => { treeWrap.style.transform = 'scale(1)'; }, 180);
+
+      if (ornCount < orns.length) {
+        orns[ornCount].style.opacity = '1';
+        ornCount++;
+        if (hint) hint.innerText = `ШАРОВ: ${ornCount} / ${orns.length}`;
+        if (ornCount === orns.length) {
+          if (star) star.setAttribute('fill', '#facc15');
+          if (hint) hint.innerText = 'ЁЛКА ГОТОВА! 🎆';
+          if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(5);
+        }
+      } else {
+        orns.forEach(o => { o.style.opacity = '0'; });
+        if (star) star.setAttribute('fill', 'rgba(250,204,21,0.18)');
+        ornCount = 0;
+        if (hint) hint.innerText = 'НАРЯДИ МЕНЯ ✨';
+      }
+    };
+  }
+
+  // 3. Заменяем «пиксельную» мелодию на мягкий хрустальный перезвон колокольчиков / музыкальной шкатулки
+  const oldBell = document.querySelector('.ny-bell-btn');
+  if (oldBell) {
+    const newBell = oldBell.cloneNode(true);
+    oldBell.parentNode.replaceChild(newBell, oldBell);
+
+    let playing = false;
+    let stopFlag = false;
+    let activeCtx = null;
+
+    function playCrystalBellNote(ctx, freq, startTime, duration, vol = 0.08) {
+      // Основной чистый синусоидальный тон + мягкий обертон колокольчика
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, startTime);
+      osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.18, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc1.connect(gain);
+      osc2.connect(overtoneGain);
+      overtoneGain.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(startTime);
+      osc2.start(startTime);
+      osc1.stop(startTime + duration + 0.05);
+      osc2.stop(startTime + duration + 0.05);
+    }
+
+    newBell.onclick = () => {
+      if (playing) {
+        stopFlag = true;
+        playing = false;
+        if (activeCtx) { try { activeCtx.close(); } catch (e) {} }
+        newBell.classList.remove('ringing');
+        newBell.innerText = '🔔 Мелодия';
+        return;
+      }
+
+      playing = true;
+      stopFlag = false;
+      newBell.classList.add('ringing');
+      newBell.innerText = '🔔 Играет... (Стоп)';
+      if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+
+      // Мелодия «We Wish You a Merry Christmas / Новогодняя шкатулка» в мягком высоком регистре
+      const notes = [
+        [587.33, 0.35], [783.99, 0.35], [783.99, 0.18], [880.00, 0.18], [783.99, 0.18], [739.99, 0.18],
+        [659.25, 0.35], [659.25, 0.35], [659.25, 0.35],
+        [880.00, 0.35], [880.00, 0.18], [987.77, 0.18], [880.00, 0.18], [783.99, 0.18],
+        [739.99, 0.35], [587.33, 0.35], [587.33, 0.35],
+        [987.77, 0.35], [987.77, 0.18], [1046.50, 0.18], [987.77, 0.18], [880.00, 0.18],
+        [783.99, 0.35], [659.25, 0.35], [587.33, 0.18], [587.33, 0.18],
+        [659.25, 0.35], [880.00, 0.35], [739.99, 0.35], [783.99, 0.75]
+      ];
+
+      try {
+        activeCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let t = activeCtx.currentTime + 0.05;
+        notes.forEach(([freq, dur]) => {
+          playCrystalBellNote(activeCtx, freq, t, dur * 1.45, 0.075);
+          t += dur;
+        });
+
+        const totalMs = (t - activeCtx.currentTime) * 1000;
+        setTimeout(() => {
+          if (!stopFlag) {
+            playing = false;
+            newBell.classList.remove('ringing');
+            newBell.innerText = '🔔 Мелодия';
+          }
+        }, totalMs);
+      } catch (e) {
+        playing = false;
+        newBell.classList.remove('ringing');
+      }
+    };
+  }
+})();
+(function addLaunchButtonAndTacticalBoard() {
+  const lbCss = document.createElement('style');
+  lbCss.textContent = `
+    /* 1. Тактическая кнопка ПУСК под защитной крышкой в левом нижнем углу */
+    .launch-pad-box {
+      position: fixed; left: 18px; bottom: 18px; z-index: 150;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(6, 12, 22, 0.94); border: 1px solid #f43f5e;
+      border-left: 4px solid #f43f5e; padding: 8px 14px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.35);
+      cursor: pointer; user-select: none; transition: 0.25s;
+    }
+    .launch-pad-box:hover {
+      box-shadow: 0 0 30px rgba(244, 63, 94, 0.65);
+      transform: translateY(-2px);
+    }
+    .launch-cap {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff8fa3, #e11d48);
+      border: 2px solid #facc15; box-shadow: 0 0 12px #f43f5e;
+      transition: transform 0.3s;
+    }
+    .launch-pad-box.arming .launch-cap {
+      transform: scale(1.2);
+      box-shadow: 0 0 22px #facc15;
+    }
+    .launch-label {
+      color: #ffffff; font-size: 12px; font-weight: 900;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    body.ny-off .launch-pad-box { display: none !important; }
+
+    /* 2. Конструктор «Боевой порядок» */
+    .tb-toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0;
+      align-items: center;
+    }
+    .tb-unit-btn {
+      background: #0a1626; border: 1px solid #1d4e80; color: #e6f2ff;
+      padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+      transition: 0.2s;
+    }
+    .tb-unit-btn.active, .tb-unit-btn:hover {
+      border-color: #00b4ff; background: rgba(0, 180, 255, 0.2); color: #00b4ff;
+    }
+    #tactical-board-canvas {
+      width: 100%; max-width: 860px; height: 440px; display: block; margin: 12px auto;
+      background:
+        radial-gradient(circle at 50% 50%, #0d2238 0%, #050b14 100%);
+      border: 2px solid #00b4ff; box-shadow: 0 0 28px rgba(0, 180, 255, 0.3);
+      cursor: crosshair; touch-action: none;
+    }
+  `;
+  document.head.appendChild(lbCss);
+
+  // --- 1. КНОПКА «🚀 ПУСК» С ОБРАТНЫМ ОТСЧЁТОМ И ЗАПУСКОМ РАКЕТЫ В ЗВЕЗДУ ---
+  if (!document.getElementById('ny-launch-pad')) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="ny-launch-pad" class="launch-pad-box" title="Запустить новогоднюю ракету!">
+        <div class="launch-cap"></div>
+        <div id="launch-pad-text" class="launch-label">🚀 ПУСК САЛЮТА</div>
+      </div>
+    `);
+  }
+
+  let launching = false;
+  document.getElementById('ny-launch-pad').onclick = () => {
+    if (launching) return;
+    launching = true;
+    const pad = document.getElementById('ny-launch-pad');
+    const txt = document.getElementById('launch-pad-text');
+    pad.classList.add('arming');
+
+    let count = 3;
+    txt.innerText = `ОТСЧЁТ: ${count}...`;
+    const cd = setInterval(() => {
+      count--;
+      if (count > 0) {
+        txt.innerText = `ОТСЧЁТ: ${count}...`;
+      } else {
+        clearInterval(cd);
+        txt.innerText = '🔥 СТАРТ!';
+        fireStarRocket();
+        setTimeout(() => {
+          pad.classList.remove('arming');
+          txt.innerText = '🚀 ПУСК САЛЮТА';
+          launching = false;
+        }, 2200);
+      }
+    }, 550);
+  };
+
+  function fireStarRocket() {
+    const c = document.createElement('canvas');
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    c.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:380;';
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d');
+
+    let rx = c.width * 0.5;
+    let ry = c.height - 40;
+    const targetY = c.height * 0.26;
+    const trail = [];
+    const starSparks = [];
+    let exploded = false;
+
+    if (typeof window.launchHolidaySalute === 'function') {
+      setTimeout(() => window.launchHolidaySalute(5), 650);
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      if (!exploded) {
+        ry -= 12;
+        rx += Math.sin(ry * 0.04) * 1.4;
+        trail.push({ x: rx, y: ry, alpha: 1 });
+
+        // Рисуем ракету
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Огненный хвост
+        for (let i = trail.length - 1; i >= 0; i--) {
+          const t = trail[i];
+          t.alpha -= 0.045;
+          if (t.alpha <= 0) { trail.splice(i, 1); continue; }
+          ctx.fillStyle = `rgba(250, 204, 21, ${t.alpha})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 3.2 * t.alpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (ry <= targetY) {
+          exploded = true;
+          // Формируем взрыв в виде 5-конечной звезды
+          const points = 60;
+          for (let i = 0; i < points; i++) {
+            const a = (Math.PI * 2 * i) / points;
+            const starRadius = (i % 6 === 0) ? 6.2 : 2.8;
+            starSparks.push({
+              x: rx, y: ry,
+              vx: Math.cos(a) * starRadius,
+              vy: Math.sin(a) * starRadius,
+              alpha: 1,
+              col: i % 2 === 0 ? '#facc15' : '#00b4ff'
+            });
+          }
+        }
+      } else {
+        for (let i = starSparks.length - 1; i >= 0; i--) {
+          const s = starSparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.04;
+          s.vx *= 0.97;
+          s.alpha -= 0.018;
+          if (s.alpha <= 0) { starSparks.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = s.col;
+          ctx.shadowColor = s.col;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      if (!exploded || starSparks.length > 0) {
+        requestAnimationFrame(step);
+      } else {
+        c.remove();
+      }
+    }
+    step();
+  }
+
+  // --- 2. ВКЛАДКА «БОЕВОЙ ПОРЯДОК» (ТАКТИЧЕСКАЯ СХЕМА РАССТАНОВКИ) ---
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-tboard')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-tboard"><a class="nav-link neon-nav-btn" onclick="showTacticalBoardPage()">Боевой порядок</a></li>
+    `);
+  }
+
+  window.showTacticalBoardPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Тактическая доска • Расстановка сил и средств';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 14px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Тактическая доска «Боевой порядок»</h2>
+        <p style="color:#a8c4e0; font-size:14px;">Выберите тип техники или инструмент «Стрелка наступления» и кликайте по тактической карте, чтобы расставить подразделения.</p>
+        <div class="tb-toolbar">
+          <button class="tb-unit-btn active" data-tool="tank">🛡️ Танк (Т-90М)</button>
+          <button class="tb-unit-btn" data-tool="ifv">🚜 БМП / БТР</button>
+          <button class="tb-unit-btn" data-tool="arty">💥 САУ / РСЗО</button>
+          <button class="tb-unit-btn" data-tool="pvo">📡 ЗРК С-400</button>
+          <button class="tb-unit-btn" data-tool="heli">🚁 Вертолёт Ка-52</button>
+          <button class="tb-unit-btn" data-tool="arrow">↗️ Стрелка удара</button>
+          <button id="tb-clear-btn" class="ui-btn" style="margin-left:auto; border-color:#f43f5e; color:#f43f5e;">Очистить карту ✕</button>
+        </div>
+        <canvas id="tactical-board-canvas" width="840" height="430"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('tactical-board-canvas');
+    const ctx = canvas.getContext('2d');
+    let currentTool = 'tank';
+    const placedUnits = [];
+    const arrows = [];
+    let dragStart = null;
+
+    const toolMeta = {
+      tank: { icon: '🛡️', label: 'ТБ (Т-90М)', col: '#2ecc71' },
+      ifv:  { icon: '🚜', label: 'МСБ (БМП-3)', col: '#38bdf8' },
+      arty: { icon: '💥', label: 'АРТ (2С35)', col: '#facc15' },
+      pvo:  { icon: '📡', label: 'ПВО (С-400)', col: '#ff7b00' },
+      heli: { icon: '🚁', label: 'АА (Ка-52)', col: '#a855f7' }
+    };
+
+    box.querySelectorAll('.tb-unit-btn').forEach(btn => {
+      btn.onclick = () => {
+        box.querySelectorAll('.tb-unit-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTool = btn.dataset.tool;
+      };
+    });
+
+    document.getElementById('tb-clear-btn').onclick = () => {
+      placedUnits.length = 0;
+      arrows.length = 0;
+      drawBoard();
+    };
+
+    function getCoords(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (canvas.width / r.width),
+        y: (e.clientY - r.top) * (canvas.height / r.height)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = getCoords(e);
+      if (currentTool === 'arrow') {
+        dragStart = p;
+      } else {
+        placedUnits.push({ x: p.x, y: p.y, type: currentTool });
+        drawBoard();
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (currentTool === 'arrow' && dragStart) {
+        const end = getCoords(e);
+        if (Math.hypot(end.x - dragStart.x, end.y - dragStart.y) > 20) {
+          arrows.push({ x1: dragStart.x, y1: dragStart.y, x2: end.x, y2: end.y });
+        }
+        dragStart = null;
+        drawBoard();
+      }
+    });
+
+    function drawArrow(x1, y1, x2, y2) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.fillStyle = '#f43f5e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 14 * Math.cos(angle - 0.4), y2 - 14 * Math.sin(angle - 0.4));
+      ctx.lineTo(x2 - 14 * Math.cos(angle + 0.4), y2 - 14 * Math.sin(angle + 0.4));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Координатная сетка
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 60) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Линия рубежа обороны
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.45)';
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height * 0.48);
+      ctx.quadraticCurveTo(canvas.width * 0.5, canvas.height * 0.36, canvas.width, canvas.height * 0.52);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Стрелки
+      arrows.forEach(a => drawArrow(a.x1, a.y1, a.x2, a.y2));
+
+      // Расставленная техника
+      placedUnits.forEach(u => {
+        const meta = toolMeta[u.type];
+        ctx.fillStyle = 'rgba(6, 14, 26, 0.92)';
+        ctx.strokeStyle = meta.col;
+        ctx.lineWidth = 2;
+        ctx.fillRect(u.x - 42, u.y - 22, 84, 44);
+        ctx.strokeRect(u.x - 42, u.y - 22, 84, 44);
+
+        ctx.font = '16px "Segoe UI Emoji", Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(meta.icon, u.x, u.y - 3);
+
+        ctx.fillStyle = meta.col;
+        ctx.font = 'bold 10.5px Arial';
+        ctx.fillText(meta.label, u.x, u.y + 14);
+      });
+    }
+
+    drawBoard();
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'tboard' }, '', '#tboard');
+  };
+})();
+(function finalizeAllTacticalAndNewYearFeatures() {
+  const css = document.createElement('style');
+  css.textContent = `
+    .nav-wrap { max-width: 1420px !important; padding: 0 10px !important; }
+    .brand { font-size: 14.5px !important; letter-spacing: 0.8px !important; margin-right: 6px !important; }
+    .neon-nav-btn { font-size: 11px !important; padding: 0 6px !important; white-space: nowrap !important; }
+
+    #tac-radio-feed, .hud-dock, .ny-tree-badge, .ny-tank-convoy { display: none !important; }
+
+    #interactive-ny-tree {
+      position: absolute; right: 340px; bottom: 14px; width: 82px; height: 96px;
+      cursor: pointer; z-index: 8; pointer-events: auto;
+      filter: drop-shadow(0 0 14px rgba(0, 180, 255, 0.75));
+      transition: transform 0.2s;
+    }
+    body.ny-off #interactive-ny-tree,
+    body.ny-off .launch-pad-box { display: none !important; }
+
+    .launch-pad-box {
+      position: fixed; left: 18px; bottom: 18px; z-index: 150;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(6, 12, 22, 0.94); border: 1px solid #f43f5e;
+      border-left: 4px solid #f43f5e; padding: 8px 14px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.4);
+      cursor: pointer; user-select: none; transition: 0.25s;
+    }
+    .launch-pad-box:hover { box-shadow: 0 0 30px rgba(244, 63, 94, 0.7); transform: translateY(-2px); }
+    .launch-cap {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff8fa3, #e11d48);
+      border: 2px solid #facc15; box-shadow: 0 0 12px #f43f5e;
+    }
+    .launch-label { color: #ffffff; font-size: 12px; font-weight: 900; letter-spacing: 1px; }
+
+    .tb-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; align-items: center; }
+    .tb-unit-btn {
+      background: #0a1626; border: 1px solid #1d4e80; color: #e6f2ff;
+      padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+      transition: 0.2s;
+    }
+    .tb-unit-btn.active, .tb-unit-btn:hover {
+      border-color: #00b4ff; background: rgba(0, 180, 255, 0.2); color: #00b4ff;
+    }
+    #tactical-board-canvas {
+      width: 100%; max-width: 860px; height: 440px; display: block; margin: 12px auto;
+      background: radial-gradient(circle at 50% 50%, #0d2238 0%, #050b14 100%);
+      border: 2px solid #00b4ff; box-shadow: 0 0 28px rgba(0, 180, 255, 0.3);
+      cursor: crosshair; touch-action: none;
+    }
+  `;
+  document.head.appendChild(css);
+
+  // 1. Интерактивная ёлка левее Спасской башни
+  const banner = document.querySelector('.home-banner');
+  if (banner && !document.getElementById('interactive-ny-tree')) {
+    banner.insertAdjacentHTML('beforeend', `
+      <div id="interactive-ny-tree" title="Нажмите, чтобы повесить игрушки на ёлку!">
+        <svg viewBox="0 0 80 96" fill="none" stroke="#00b4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;">
+          <polygon id="tree-star" points="40,4 43,12 51,12.5 45,17.5 47,25 40,20.5 33,25 35,17.5 29,12.5 37,12" stroke="#facc15" fill="rgba(250,204,21,0.18)"/>
+          <path d="M40 22 L22 44 H32 L17 64 H30 L12 84 H68 L50 64 H63 L48 44 H58 Z" fill="rgba(0,180,255,0.1)"/>
+          <rect x="35" y="84" width="10" height="9" stroke="#38bdf8"/>
+          <circle class="tree-orn" cx="35" cy="36" r="3.4" fill="#f43f5e" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="46" cy="40" r="3.4" fill="#facc15" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="29" cy="54" r="3.6" fill="#2ecc71" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="42" cy="57" r="3.6" fill="#00b4ff" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="52" cy="55" r="3.4" fill="#f43f5e" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="24" cy="75" r="3.8" fill="#facc15" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="40" cy="73" r="3.8" fill="#a855f7" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+          <circle class="tree-orn" cx="56" cy="76" r="3.8" fill="#2ecc71" stroke="#ffffff" stroke-width="0.8" style="opacity:0; transition:0.3s;"/>
+        </svg>
+        <div id="tree-hint-lbl" style="text-align:center; font-size:9.5px; font-weight:800; color:#facc15; margin-top:-6px; text-shadow:0 0 6px #000;">НАРЯДИ МЕНЯ ✨</div>
+      </div>
+    `);
+
+    const treeWrap = document.getElementById('interactive-ny-tree');
+    let ornCount = 0;
+    treeWrap.onclick = () => {
+      const orns = treeWrap.querySelectorAll('.tree-orn');
+      const hint = document.getElementById('tree-hint-lbl');
+      const star = document.getElementById('tree-star');
+      treeWrap.style.transform = 'scale(1.08)';
+      setTimeout(() => { treeWrap.style.transform = 'scale(1)'; }, 180);
+
+      if (ornCount < orns.length) {
+        orns[ornCount].style.opacity = '1';
+        ornCount++;
+        if (hint) hint.innerText = `ШАРОВ: ${ornCount} / ${orns.length}`;
+        if (ornCount === orns.length) {
+          if (star) star.setAttribute('fill', '#facc15');
+          if (hint) hint.innerText = 'ЁЛКА ГОТОВА! 🎆';
+          if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(5);
+        }
+      } else {
+        orns.forEach(o => { o.style.opacity = '0'; });
+        if (star) star.setAttribute('fill', 'rgba(250,204,21,0.18)');
+        ornCount = 0;
+        if (hint) hint.innerText = 'НАРЯДИ МЕНЯ ✨';
+      }
+    };
+  }
+
+  // 2. Кнопка ПУСК с обратным отсчётом и ракетой-звездой
+  if (!document.getElementById('ny-launch-pad')) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <div id="ny-launch-pad" class="launch-pad-box">
+        <div class="launch-cap"></div>
+        <div id="launch-pad-text" class="launch-label">🚀 ПУСК САЛЮТА</div>
+      </div>
+    `);
+
+    let launching = false;
+    document.getElementById('ny-launch-pad').onclick = () => {
+      if (launching) return;
+      launching = true;
+      const txt = document.getElementById('launch-pad-text');
+      let count = 3;
+      txt.innerText = `ОТСЧЁТ: ${count}...`;
+      const cd = setInterval(() => {
+        count--;
+        if (count > 0) {
+          txt.innerText = `ОТСЧЁТ: ${count}...`;
+        } else {
+          clearInterval(cd);
+          txt.innerText = '🔥 СТАРТ!';
+          fireStarRocket();
+          setTimeout(() => {
+            txt.innerText = '🚀 ПУСК САЛЮТА';
+            launching = false;
+          }, 2200);
+        }
+      }, 500);
+    };
+  }
+
+  function fireStarRocket() {
+    const c = document.createElement('canvas');
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    c.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:380;';
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d');
+
+    let rx = c.width * 0.5, ry = c.height - 40;
+    const targetY = c.height * 0.25;
+    const trail = [], sparks = [];
+    let exploded = false;
+
+    if (typeof window.launchHolidaySalute === 'function') {
+      setTimeout(() => window.launchHolidaySalute(5), 600);
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (!exploded) {
+        ry -= 12;
+        rx += Math.sin(ry * 0.04) * 1.4;
+        trail.push({ x: rx, y: ry, alpha: 1 });
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        for (let i = trail.length - 1; i >= 0; i--) {
+          const t = trail[i];
+          t.alpha -= 0.045;
+          if (t.alpha <= 0) { trail.splice(i, 1); continue; }
+          ctx.fillStyle = `rgba(250, 204, 21, ${t.alpha})`;
+          ctx.beginPath(); ctx.arc(t.x, t.y, 3.2 * t.alpha, 0, Math.PI * 2); ctx.fill();
+        }
+        if (ry <= targetY) {
+          exploded = true;
+          for (let i = 0; i < 60; i++) {
+            const a = (Math.PI * 2 * i) / 60;
+            const r = (i % 6 === 0) ? 6.2 : 2.8;
+            sparks.push({ x: rx, y: ry, vx: Math.cos(a) * r, vy: Math.sin(a) * r, alpha: 1, col: i % 2 === 0 ? '#facc15' : '#00b4ff' });
+          }
+        }
+      } else {
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx; s.y += s.vy; s.vy += 0.04; s.vx *= 0.97; s.alpha -= 0.018;
+          if (s.alpha <= 0) { sparks.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = s.alpha; ctx.fillStyle = s.col; ctx.shadowColor = s.col; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      }
+      if (!exploded || sparks.length > 0) requestAnimationFrame(step);
+      else c.remove();
+    }
+    step();
+  }
+
+  // 3. Тактическая доска «Боевой порядок» в верхнем меню
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-tboard')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-tboard"><a class="nav-link neon-nav-btn" onclick="showTacticalBoardPage()">Боевой порядок</a></li>
+    `);
+  }
+
+  window.showTacticalBoardPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Тактическая доска • Расстановка сил и средств';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 14px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Тактическая доска «Боевой порядок»</h2>
+        <p style="color:#a8c4e0; font-size:14px;">Выберите тип техники или «Стрелку удара» и кликайте по карте, чтобы расставить подразделения.</p>
+        <div class="tb-toolbar">
+          <button class="tb-unit-btn active" data-tool="tank">🛡️ Танк (Т-90М)</button>
+          <button class="tb-unit-btn" data-tool="ifv">🚜 БМП / БТР</button>
+          <button class="tb-unit-btn" data-tool="arty">💥 САУ / РСЗО</button>
+          <button class="tb-unit-btn" data-tool="pvo">📡 ЗРК С-400</button>
+          <button class="tb-unit-btn" data-tool="heli">🚁 Вертолёт Ка-52</button>
+          <button class="tb-unit-btn" data-tool="arrow">↗️ Стрелка удара</button>
+          <button id="tb-clear-btn" class="ui-btn" style="margin-left:auto; border-color:#f43f5e; color:#f43f5e;">Очистить карту ✕</button>
+        </div>
+        <canvas id="tactical-board-canvas" width="840" height="430"></canvas>
+      </div>
+    `;
+
+    const canvas = document.getElementById('tactical-board-canvas');
+    const ctx = canvas.getContext('2d');
+    let currentTool = 'tank';
+    const placedUnits = [], arrows = [];
+    let dragStart = null;
+
+    const toolMeta = {
+      tank: { icon: '🛡️', label: 'ТБ (Т-90М)', col: '#2ecc71' },
+      ifv:  { icon: '🚜', label: 'МСБ (БМП-3)', col: '#38bdf8' },
+      arty: { icon: '💥', label: 'АРТ (2С35)', col: '#facc15' },
+      pvo:  { icon: '📡', label: 'ПВО (С-400)', col: '#ff7b00' },
+      heli: { icon: '🚁', label: 'АА (Ка-52)', col: '#a855f7' }
+    };
+
+    box.querySelectorAll('.tb-unit-btn').forEach(btn => {
+      btn.onclick = () => {
+        box.querySelectorAll('.tb-unit-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTool = btn.dataset.tool;
+      };
+    });
+
+    document.getElementById('tb-clear-btn').onclick = () => {
+      placedUnits.length = 0; arrows.length = 0; drawBoard();
+    };
+
+    const getCoords = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = getCoords(e);
+      if (currentTool === 'arrow') dragStart = p;
+      else { placedUnits.push({ x: p.x, y: p.y, type: currentTool }); drawBoard(); }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (currentTool === 'arrow' && dragStart) {
+        const end = getCoords(e);
+        if (Math.hypot(end.x - dragStart.x, end.y - dragStart.y) > 20) arrows.push({ x1: dragStart.x, y1: dragStart.y, x2: end.x, y2: end.y });
+        dragStart = null; drawBoard();
+      }
+    });
+
+    function drawArrow(x1, y1, x2, y2) {
+      const a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = '#f43f5e'; ctx.fillStyle = '#f43f5e'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 14 * Math.cos(a - 0.4), y2 - 14 * Math.sin(a - 0.4));
+      ctx.lineTo(x2 - 14 * Math.cos(a + 0.4), y2 - 14 * Math.sin(a + 0.4));
+      ctx.closePath(); ctx.fill();
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.14)'; ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.45)'; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(0, canvas.height * 0.48);
+      ctx.quadraticCurveTo(canvas.width * 0.5, canvas.height * 0.36, canvas.width, canvas.height * 0.52);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      arrows.forEach(a => drawArrow(a.x1, a.y1, a.x2, a.y2));
+      placedUnits.forEach(u => {
+        const m = toolMeta[u.type];
+        ctx.fillStyle = 'rgba(6, 14, 26, 0.92)'; ctx.strokeStyle = m.col; ctx.lineWidth = 2;
+        ctx.fillRect(u.x - 42, u.y - 22, 84, 44); ctx.strokeRect(u.x - 42, u.y - 22, 84, 44);
+        ctx.font = '16px "Segoe UI Emoji", Arial'; ctx.textAlign = 'center'; ctx.fillText(m.icon, u.x, u.y - 3);
+        ctx.fillStyle = m.col; ctx.font = 'bold 10.5px Arial'; ctx.fillText(m.label, u.x, u.y + 14);
+      });
+    }
+
+    drawBoard();
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'tboard' }, '', '#tboard');
+  };
+})();
