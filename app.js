@@ -5836,3 +5836,92 @@ renderHomeView('all');
     };
   });
 })();
+(function removeMusicAndSetParadeFlyover() {
+  // 1. Убираем все кнопки музыки и эквалайзер
+  document.querySelectorAll('#kuplinov-player-bar, #kuplinov-audio, #kup-eq-box, .kuplinov-music-btn, .ny-bell-btn').forEach(el => el.remove());
+
+  const css = document.createElement('style');
+  css.textContent = `
+    .parade-fly-btn {
+      background: linear-gradient(90deg, #00b4ff 0%, #2563eb 100%);
+      color: #ffffff;
+      border: 1px solid #7dd3fc;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 9px 16px;
+      cursor: pointer;
+      margin-top: 14px;
+      margin-left: 10px;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(0, 180, 255, 0.4);
+      transition: 0.25s;
+    }
+    .parade-fly-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px #00b4ff;
+    }
+    body.ny-off .parade-fly-btn {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(css);
+
+  // 2. Кнопка и анимация парадного пролёта тройки Су-35С с триколором
+  const banner = document.querySelector('.home-banner');
+  if (banner && !document.getElementById('btn-parade-fly')) {
+    banner.insertAdjacentHTML('beforeend', `
+      <button id="btn-parade-fly" class="parade-fly-btn">✈️ Парадный строй (Триколор)</button>
+    `);
+  }
+
+  const btn = document.getElementById('btn-parade-fly');
+  if (btn) {
+    btn.onclick = () => {
+      if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+
+      const c = document.createElement('canvas');
+      c.width = window.innerWidth;
+      c.height = 240;
+      c.style.cssText = 'position:fixed;top:70px;left:0;pointer-events:none;z-index:360;';
+      document.body.appendChild(c);
+      const ctx = c.getContext('2d');
+
+      let x = -120;
+      const smokeCols = ['#ffffff', '#0055ff', '#ff1e38'];
+
+      function flyStep() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        x += 11;
+
+        smokeCols.forEach((col, i) => {
+          const py = 75 + i * 24;
+          const px = x - Math.abs(i - 1) * 28;
+
+          const grad = ctx.createLinearGradient(Math.max(0, px - 360), py, px, py);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, col);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(Math.max(0, px - 360), py);
+          ctx.lineTo(px - 14, py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#e0f7ff';
+          ctx.beginPath();
+          ctx.moveTo(px + 18, py);
+          ctx.lineTo(px - 12, py - 9);
+          ctx.lineTo(px - 7, py);
+          ctx.lineTo(px - 12, py + 9);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        if (x < c.width + 420) requestAnimationFrame(flyStep);
+        else c.remove();
+      }
+      flyStep();
+    };
+  }
+})();
