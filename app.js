@@ -2389,3 +2389,573 @@ renderHomeView('all');
     window.showHome('all', true);
   }
 })();
+(function initAllHolidayAndInteractiveFeatures() {
+  const fullCss = document.createElement('style');
+  fullCss.textContent = `
+    .brand { position: relative !important; }
+    .ny-santa-hat {
+      position: absolute; top: -13px; left: -11px; width: 28px; height: 24px;
+      pointer-events: none; transform: rotate(-18deg);
+      filter: drop-shadow(0 2px 6px rgba(244, 63, 94, 0.75));
+    }
+
+    .ny-garland {
+      width: 100%; height: 26px; display: flex; justify-content: space-around;
+      align-items: flex-start; overflow: hidden; pointer-events: none;
+      position: relative; z-index: 44; margin-top: -2px;
+      border-top: 1px solid rgba(0, 180, 255, 0.35);
+    }
+    .ny-bulb {
+      width: 10px; height: 14px;
+      border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+      margin-top: 4px; position: relative;
+      animation: nyBlink 1.8s infinite alternate ease-in-out;
+    }
+    .ny-bulb::before {
+      content: ""; position: absolute; top: -4px; left: 3px;
+      width: 4px; height: 4px; background: #1a2b40;
+    }
+    .ny-bulb:nth-child(4n+1) { background: #00b4ff; box-shadow: 0 0 12px #00b4ff, 0 0 22px #00b4ff; animation-delay: 0s; }
+    .ny-bulb:nth-child(4n+2) { background: #2ecc71; box-shadow: 0 0 12px #2ecc71, 0 0 22px #2ecc71; animation-delay: 0.45s; }
+    .ny-bulb:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 12px #facc15, 0 0 22px #facc15; animation-delay: 0.9s; }
+    .ny-bulb:nth-child(4n+4) { background: #f43f5e; box-shadow: 0 0 12px #f43f5e, 0 0 22px #f43f5e; animation-delay: 1.35s; }
+    @keyframes nyBlink {
+      0% { opacity: 0.35; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+
+    #ny-snow-canvas, #ny-fireworks-canvas {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      pointer-events: none; z-index: 90;
+    }
+    #ny-fireworks-canvas { z-index: 95; }
+
+    .ny-tree-badge {
+      position: absolute; right: 26px; bottom: 18px; width: 64px; height: 78px;
+      pointer-events: none; filter: drop-shadow(0 0 14px rgba(0, 180, 255, 0.65)); opacity: 0.92;
+    }
+
+    .ny-baubles-wrap {
+      position: absolute; top: 0; right: 110px; display: flex; gap: 18px;
+      pointer-events: auto; z-index: 10;
+    }
+    .ny-bauble {
+      display: flex; flex-direction: column; align-items: center;
+      transform-origin: top center; animation: baubleSwing 3.2s ease-in-out infinite alternate;
+      cursor: pointer;
+    }
+    .ny-bauble:nth-child(2) { animation-delay: 0.7s; animation-duration: 2.7s; }
+    .ny-bauble:nth-child(3) { animation-delay: 1.4s; animation-duration: 3.5s; }
+    .ny-bauble:hover { animation-duration: 0.6s; }
+    @keyframes baubleSwing {
+      0% { transform: rotate(-6deg); }
+      100% { transform: rotate(6deg); }
+    }
+    .ny-bauble-string { width: 1.5px; background: rgba(255, 255, 255, 0.45); }
+    .ny-bauble-ball { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); }
+
+    .ny-countdown-box {
+      display: inline-flex; align-items: center; gap: 12px; margin-top: 14px;
+      padding: 10px 18px; background: rgba(0, 180, 255, 0.1);
+      border: 1px solid #00b4ff; border-left: 4px solid #facc15;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 20px rgba(0, 180, 255, 0.25);
+      font-size: 13px; font-weight: 800; letter-spacing: 1px;
+      color: #e8f4ff; text-transform: uppercase;
+    }
+    .ny-countdown-digits {
+      color: #facc15; font-size: 15px; font-weight: 900;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+    }
+
+    body:not(.ny-off) .roe-prod-card {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), inset 0 2px 14px rgba(200, 240, 255, 0.25) !important;
+    }
+
+    .ny-toggle-btn, .ny-salute-btn {
+      position: fixed; bottom: 18px; z-index: 140;
+      background: rgba(6, 13, 24, 0.92); font-size: 12px; font-weight: 800;
+      letter-spacing: 0.8px; padding: 8px 14px; cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      transition: 0.25s;
+    }
+    .ny-toggle-btn { right: 18px; border: 1px solid #00b4ff; color: #00b4ff; box-shadow: 0 0 18px rgba(0, 180, 255, 0.3); }
+    .ny-toggle-btn:hover { background: #00b4ff; color: #050910; }
+    .ny-salute-btn { right: 175px; border: 1px solid #facc15; color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.35); }
+    .ny-salute-btn:hover { background: #facc15; color: #050910; }
+
+    body.ny-off .ny-garland,
+    body.ny-off #ny-snow-canvas,
+    body.ny-off #ny-fireworks-canvas,
+    body.ny-off .ny-tree-badge,
+    body.ny-off .ny-santa-hat,
+    body.ny-off .ny-countdown-box,
+    body.ny-off .ny-baubles-wrap,
+    body.ny-off .ny-salute-btn {
+      display: none !important;
+    }
+
+    .quick-search-bar {
+      width: 100%; max-width: 520px; background: rgba(6, 13, 24, 0.95);
+      border: 1px solid #00b4ff; border-left: 4px solid #00b4ff;
+      color: #ffffff; font-size: 14px; padding: 11px 16px; outline: none;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(0, 180, 255, 0.2);
+    }
+    .quick-search-bar::placeholder { color: #7fa3c7; }
+    .quick-search-bar:focus { box-shadow: 0 0 25px rgba(0, 180, 255, 0.5); }
+
+    .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    @media (max-width: 768px) { .cmp-grid { grid-template-columns: 1fr; } }
+    .cmp-box {
+      background: linear-gradient(160deg, #0b1829 0%, #060d17 100%);
+      border: 1px solid #183d66; border-top: 4px solid #00b4ff; padding: 20px;
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+    }
+    .cmp-select {
+      width: 100%; background: #060d17; border: 1px solid #00b4ff; color: #ffffff;
+      padding: 10px 14px; font-size: 14px; font-weight: 700; margin-bottom: 16px; outline: none;
+    }
+    .cmp-img-wrap {
+      height: 190px; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle, rgba(0, 180, 255, 0.12) 0%, transparent 70%);
+      margin-bottom: 14px;
+    }
+    .cmp-img-wrap img { max-height: 175px; max-width: 100%; object-fit: contain; }
+
+    .quiz-card {
+      background: linear-gradient(160deg, #0b1829 0%, #060d17 100%);
+      border: 1px solid #183d66; border-left: 5px solid #00b4ff;
+      padding: 28px; max-width: 820px; margin: 20px auto;
+      clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+    }
+    .quiz-opt {
+      display: block; width: 100%; text-align: left;
+      background: rgba(0, 180, 255, 0.07); border: 1px solid #1d4e80;
+      color: #e6f2ff; padding: 13px 18px; margin-bottom: 10px;
+      font-size: 14.5px; cursor: pointer; transition: 0.2s;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: #00b4ff; background: rgba(0, 180, 255, 0.18); }
+    .quiz-opt.correct { background: rgba(46, 204, 113, 0.22) !important; border-color: #2ecc71 !important; color: #ffffff !important; font-weight: 700; }
+    .quiz-opt.wrong { background: rgba(244, 63, 94, 0.22) !important; border-color: #f43f5e !important; color: #ffb4c2 !important; }
+  `;
+  document.head.appendChild(fullCss);
+
+  // 1. Новогодний колпак на логотип ЧПТК
+  const brand = document.querySelector('.brand');
+  if (brand && !brand.querySelector('.ny-santa-hat')) {
+    brand.insertAdjacentHTML('afterbegin', `
+      <svg class="ny-santa-hat" viewBox="0 0 36 30" fill="none">
+        <path d="M5 22 C8 9, 20 3, 30 9 C26 14, 23 18, 24 22 Z" fill="#f43f5e"/>
+        <rect x="3" y="20" width="23" height="5" rx="2.5" fill="#ffffff"/>
+        <circle cx="31" cy="10" r="3.5" fill="#ffffff"/>
+      </svg>
+    `);
+  }
+
+  // 2. Гирлянда под бегущую строку
+  const ticker = document.querySelector('.neon-ticker');
+  if (ticker) {
+    const track = ticker.querySelector('.ticker-track span');
+    if (track && !track.innerText.includes('НОВЫМ ГОДОМ')) {
+      track.innerText = '❄️ С НАСТУПАЮЩИМ НОВЫМ 2027 ГОДОМ! • ' + track.innerText + ' ❄️';
+    }
+    if (!document.querySelector('.ny-garland')) {
+      const garland = document.createElement('div');
+      garland.className = 'ny-garland';
+      const bulbCount = Math.max(18, Math.floor(window.innerWidth / 48));
+      garland.innerHTML = Array.from({ length: bulbCount }, () => '<div class="ny-bulb"></div>').join('');
+      ticker.insertAdjacentElement('afterend', garland);
+    }
+  }
+
+  // 3. Баннер: ёлочка, шары на ниточках и обратный отсчёт до 2027 года
+  const banner = document.querySelector('.home-banner');
+  if (banner) {
+    banner.style.position = 'relative';
+    if (!banner.querySelector('.ny-baubles-wrap')) {
+      banner.insertAdjacentHTML('afterbegin', `
+        <div class="ny-baubles-wrap" title="Нажми для залпа салюта!" onclick="if(window.launchHolidaySalute) window.launchHolidaySalute(4)">
+          <div class="ny-bauble">
+            <div class="ny-bauble-string" style="height:26px;"></div>
+            <div class="ny-bauble-ball" style="background:radial-gradient(circle at 30% 30%, #ff8fa3, #f43f5e); box-shadow:0 0 12px #f43f5e;"></div>
+          </div>
+          <div class="ny-bauble">
+            <div class="ny-bauble-string" style="height:40px;"></div>
+            <div class="ny-bauble-ball" style="background:radial-gradient(circle at 30% 30%, #fef08a, #eab308); box-shadow:0 0 12px #facc15;"></div>
+          </div>
+          <div class="ny-bauble">
+            <div class="ny-bauble-string" style="height:22px;"></div>
+            <div class="ny-bauble-ball" style="background:radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7); box-shadow:0 0 12px #00b4ff;"></div>
+          </div>
+        </div>
+      `);
+    }
+
+    if (!banner.querySelector('.ny-tree-badge')) {
+      banner.insertAdjacentHTML('beforeend', `
+        <svg class="ny-tree-badge" viewBox="0 0 64 78" fill="none" stroke="#00b4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="32,4 34.5,10 41,10.5 36,14.5 37.5,21 32,17.5 26.5,21 28,14.5 23,10.5 29.5,10" stroke="#facc15" fill="rgba(250,204,21,0.2)"/>
+          <path d="M32 18 L18 36 H26 L14 52 H24 L10 68 H54 L40 52 H50 L38 36 H46 Z" fill="rgba(0,180,255,0.08)"/>
+          <rect x="28" y="68" width="8" height="7" stroke="#38bdf8"/>
+          <circle cx="27" cy="31" r="2.2" fill="#f43f5e" stroke="none"/>
+          <circle cx="37" cy="44" r="2.2" fill="#facc15" stroke="none"/>
+          <circle cx="23" cy="59" r="2.2" fill="#2ecc71" stroke="none"/>
+          <circle cx="41" cy="61" r="2.2" fill="#00b4ff" stroke="none"/>
+        </svg>
+      `);
+    }
+
+    if (!document.getElementById('ny-countdown')) {
+      banner.insertAdjacentHTML('beforeend', `
+        <div id="ny-countdown" class="ny-countdown-box">
+          <span>🎄 До Нового 2027 года:</span>
+          <span id="ny-timer-text" class="ny-countdown-digits">загрузка...</span>
+        </div>
+      `);
+
+      function updateNyTimer() {
+        const now = new Date();
+        const target = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0);
+        const diff = target - now;
+        const el = document.getElementById('ny-timer-text');
+        if (!el) return;
+        if (diff <= 0) { el.innerText = 'С НОВЫМ ГОДОМ! 🎆'; return; }
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const m = Math.floor((diff / (1000 * 60)) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+        el.innerText = `${d} дн. ${String(h).padStart(2, '0')} ч. ${String(m).padStart(2, '0')} мин. ${String(s).padStart(2, '0')} сек.`;
+      }
+      updateNyTimer();
+      setInterval(updateNyTimer, 1000);
+    }
+  }
+
+  // 4. Снегопад (кружащиеся резные снежинки + мелкий снег)
+  const canvas = document.createElement('canvas');
+  canvas.id = 'ny-snow-canvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  let w = canvas.width = window.innerWidth;
+  let h = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  });
+
+  const glyphs = ['❄', '❅', '❆'];
+  const bigFlakes = Array.from({ length: 36 }, () => ({
+    x: Math.random() * w, y: Math.random() * h,
+    size: Math.random() * 14 + 11, speed: Math.random() * 0.9 + 0.45,
+    sway: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.025,
+    glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+    alpha: Math.random() * 0.45 + 0.4
+  }));
+  const smallDots = Array.from({ length: 42 }, () => ({
+    x: Math.random() * w, y: Math.random() * h,
+    r: Math.random() * 2 + 0.9, d: Math.random() * 0.7 + 0.3,
+    sway: Math.random() * Math.PI * 2
+  }));
+
+  function drawSnow() {
+    const modal = document.getElementById('viewer-modal');
+    const is3dOpen = modal && modal.style.display === 'block';
+    ctx.clearRect(0, 0, w, h);
+
+    if (!document.body.classList.contains('ny-off') && !is3dOpen) {
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.65)';
+      ctx.beginPath();
+      smallDots.forEach(f => {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      });
+      ctx.fill();
+
+      smallDots.forEach(f => {
+        f.y += f.d; f.sway += 0.014; f.x += Math.sin(f.sway) * 0.4;
+        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+      });
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      bigFlakes.forEach(f => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.font = `${f.size}px "Segoe UI Symbol", Arial, sans-serif`;
+        ctx.fillStyle = `rgba(180, 232, 255, ${f.alpha})`;
+        ctx.shadowColor = 'rgba(0, 180, 255, 0.7)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(f.glyph, 0, 0);
+        ctx.restore();
+
+        f.y += f.speed; f.sway += 0.016; f.x += Math.sin(f.sway) * 0.75; f.rot += f.rotSpeed;
+        if (f.y > h + 20) { f.y = -20; f.x = Math.random() * w; }
+        if (f.x > w + 20) f.x = -20; if (f.x < -20) f.x = w + 20;
+      });
+    }
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+
+  // 5. Салют на Canvas + кнопки управления праздником
+  const fwCanvas = document.createElement('canvas');
+  fwCanvas.id = 'ny-fireworks-canvas';
+  document.body.appendChild(fwCanvas);
+  const fctx = fwCanvas.getContext('2d');
+  let fwW = fwCanvas.width = window.innerWidth;
+  let fwH = fwCanvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    fwW = fwCanvas.width = window.innerWidth;
+    fwH = fwCanvas.height = window.innerHeight;
+  });
+
+  const particles = [];
+  const colors = ['#00b4ff', '#facc15', '#2ecc71', '#f43f5e', '#a855f7', '#ffffff'];
+
+  window.launchHolidaySalute = function(bursts = 5) {
+    for (let b = 0; b < bursts; b++) {
+      setTimeout(() => {
+        const cx = fwW * (0.2 + Math.random() * 0.6);
+        const cy = fwH * (0.15 + Math.random() * 0.35);
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 42; i++) {
+          const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.15;
+          const speed = 2.2 + Math.random() * 4.2;
+          particles.push({
+            x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            alpha: 1, color: col, size: 2.2 + Math.random() * 1.8
+          });
+        }
+      }, b * 280);
+    }
+  };
+
+  function animateFireworks() {
+    fctx.clearRect(0, 0, fwW, fwH);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.98; p.alpha -= 0.016;
+      if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+      fctx.save();
+      fctx.globalAlpha = p.alpha;
+      fctx.fillStyle = p.color;
+      fctx.shadowColor = p.color;
+      fctx.shadowBlur = 10;
+      fctx.beginPath();
+      fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.restore();
+    }
+    requestAnimationFrame(animateFireworks);
+  }
+  animateFireworks();
+
+  const saluteBtn = document.createElement('button');
+  saluteBtn.className = 'ny-salute-btn';
+  saluteBtn.innerText = '🎆 Залп салюта';
+  saluteBtn.onclick = () => window.launchHolidaySalute(6);
+  document.body.appendChild(saluteBtn);
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.className = 'ny-toggle-btn';
+  toggleBtn.innerText = '❄️ Новый год: ВКЛ';
+  toggleBtn.onclick = () => {
+    const off = document.body.classList.toggle('ny-off');
+    toggleBtn.innerText = off ? '❄️ Новый год: ВЫКЛ' : '❄️ Новый год: ВКЛ';
+  };
+  document.body.appendChild(toggleBtn);
+
+  // 6. Поиск на главной витрине
+  const origRenderHome = window.showHome;
+  window.showHome = function(filter = 'all', skipHistory = false) {
+    origRenderHome(filter, skipHistory);
+    if (filter === 'all') {
+      const box = document.getElementById('catalog-container');
+      const grid = box ? box.querySelector('.roe-prod-grid') : null;
+      if (grid && !document.getElementById('global-tech-search')) {
+        grid.insertAdjacentHTML('beforebegin', `
+          <div style="margin: 14px 0 18px;">
+            <input id="global-tech-search" class="quick-search-bar" type="text" placeholder="🔍 Быстрый поиск техники по названию (например: Т-90М, С-400, Ка-52, АК-103, Урал)...">
+            <div id="search-results-grid" style="display:none; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin-top: 20px;"></div>
+          </div>
+        `);
+
+        const input = document.getElementById('global-tech-search');
+        const resGrid = document.getElementById('search-results-grid');
+        input.addEventListener('input', () => {
+          const q = input.value.trim().toLowerCase();
+          if (!q) {
+            resGrid.style.display = 'none'; resGrid.innerHTML = ''; grid.style.display = 'grid';
+            return;
+          }
+          grid.style.display = 'none'; resGrid.style.display = 'grid';
+          const found = (typeof items !== 'undefined' ? items : []).filter(
+            x => x.name.toLowerCase().includes(q) || x.short.toLowerCase().includes(q) || x.tag.toLowerCase().includes(q)
+          );
+          if (found.length === 0) {
+            resGrid.innerHTML = `<div style="grid-column: 1/-1; color:#8fb3d9; padding:16px;">По запросу «${input.value}» ничего не найдено.</div>`;
+          } else {
+            resGrid.innerHTML = found.map(d => `
+              <div class="tank-card" onclick="openTank('${d.id}')">
+                <div class="tank-card-img">
+                  <span class="tank-card-tag">${d.tag}</span>
+                  <img src="${d.hero}" alt="${d.name}" onerror="handleImgFallback(this)">
+                </div>
+                <div class="tank-card-body"><div><h2>${d.name}</h2><p>${d.short}</p></div><div class="btn-go">Перейти к образцу и 3D →</div></div>
+              </div>
+            `).join('');
+          }
+        });
+      }
+    }
+  };
+
+  // 7. Кнопки «Сравнение» и «Тест ВВТ» в шапке
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-compare')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-compare"><a class="nav-link neon-nav-btn" onclick="showComparePage()">Сравнение</a></li>
+      <li class="nav-item nav-quiz"><a class="nav-link neon-nav-btn" onclick="showQuizPage()">Тест ВВТ</a></li>
+    `);
+  }
+
+  window.showComparePage = function(idA = 't90m', idB = 't14', skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Сравнение тактико-технических характеристик ВВТ';
+
+    const box = document.getElementById('catalog-container');
+    if (!box || typeof items === 'undefined') return;
+
+    const itemA = items.find(x => x.id === idA) || items[0];
+    const itemB = items.find(x => x.id === idB) || items[1];
+    const optionsHtml = (selectedId) => items.map(it =>
+      `<option value="${it.id}" ${it.id === selectedId ? 'selected' : ''}>${it.name} (${it.tag.replace(' • 3D', '')})</option>`
+    ).join('');
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Сравнение образцов вооружения и военной техники</h2>
+        <div class="cmp-grid">
+          <div class="cmp-box">
+            <select id="cmp-sel-a" class="cmp-select" onchange="showComparePage(this.value, document.getElementById('cmp-sel-b').value, true)">${optionsHtml(itemA.id)}</select>
+            <div class="cmp-img-wrap"><img src="${itemA.hero}" alt="${itemA.name}" onerror="handleImgFallback(this)"></div>
+            <h3 style="margin:0 0 8px; color:#ffffff;">${itemA.name}</h3>
+            <p style="color:#a8c4e0; font-size:13.5px; margin-bottom:14px;">${itemA.short}</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+              ${itemA.stats.map(s => `<div class="stat-card" style="padding:10px;"><div class="stat-val" style="font-size:18px !important;">${s[0]}</div><div class="stat-lbl">${s[1]}</div></div>`).join('')}
+            </div>
+            <table class="specs-table" style="width:100%;">
+              ${itemA.specs.map(r => `<tr><td style="width:42% !important;">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+            </table>
+            <button class="btn-go" style="margin-top:14px;" onclick="openTank('${itemA.id}')">Открыть карточку и 3D →</button>
+          </div>
+          <div class="cmp-box">
+            <select id="cmp-sel-b" class="cmp-select" onchange="showComparePage(document.getElementById('cmp-sel-a').value, this.value, true)">${optionsHtml(itemB.id)}</select>
+            <div class="cmp-img-wrap"><img src="${itemB.hero}" alt="${itemB.name}" onerror="handleImgFallback(this)"></div>
+            <h3 style="margin:0 0 8px; color:#ffffff;">${itemB.name}</h3>
+            <p style="color:#a8c4e0; font-size:13.5px; margin-bottom:14px;">${itemB.short}</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+              ${itemB.stats.map(s => `<div class="stat-card" style="padding:10px;"><div class="stat-val" style="font-size:18px !important;">${s[0]}</div><div class="stat-lbl">${s[1]}</div></div>`).join('')}
+            </div>
+            <table class="specs-table" style="width:100%;">
+              ${itemB.specs.map(r => `<tr><td style="width:42% !important;">${r[0]}</td><td>${r[1]}</td></tr>`).join('')}
+            </table>
+            <button class="btn-go" style="margin-top:14px;" onclick="openTank('${itemB.id}')">Открыть карточку и 3D →</button>
+          </div>
+        </div>
+      </div>
+    `;
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'compare' }, '', '#compare');
+  };
+
+  const quizQuestions = [
+    { q: 'Какой двигатель установлен на модернизированном основном боевом танке Т-80БВМ?', opts: ['Дизельный В-92С2Ф (1130 л.с.)', 'Газотурбинный ГТД-1250 (1250 л.с.)', 'Х-образный 12Н360 (1500 л.с.)'], ans: 1 },
+    { q: 'К какому роду специальных войск штатно относится тяжёлая огнемётная система ТОС-1А «Солнцепёк»?', opts: ['Войска радиационной, химической и биологической защиты (РХБЗ)', 'Ракетные войска стратегического назначения (РВСН)', 'Воздушно-десантные войска (ВДВ)'], ans: 0 },
+    { q: 'Какова максимальная дальность поражения аэродинамических целей у ЗРС С-400 «Триумф» ракетой 40Н6Е?', opts: ['До 120 км', 'До 250 км', 'До 400 км'], ans: 2 },
+    { q: 'Какой калибр имеет основное орудие перспективной САУ 2С35 «Коалиция-СВ»?', opts: ['120 мм', '130 мм', '152 мм'], ans: 2 },
+    { q: 'Какая отличительная особенность конструкции у разведывательно-ударного вертолёта Ка-52 «Аллигатор»?', opts: ['Соосная схема несущих винтов и катапультные кресла К-37-800М', 'Х-образный рулевой винт и десантный отсек на 8 бойцов', 'Турбовинтовые двигатели с соосными винтами'], ans: 0 },
+    { q: 'Какое количество зенитных ракет вертикального старта несет в боевой машине ЗРК 9К332 «Тор-М2»?', opts: ['8 ракет', '12 ракет', '16 ракет'], ans: 2 },
+    { q: 'Какой патрон применяется в модернизированном автомате Калашникова АК-103?', opts: ['5,45×39 мм', '7,62×39 мм', '8,6×70 мм (.338 Lapua Magnum)'], ans: 1 },
+    { q: 'Сколько пусковых установок противокорабельных ракет П-700 «Гранит» размещено на ТАРКР «Пётр Великий»?', opts: ['12 пусковых установок', '16 пусковых установок', '20 пусковых установок'], ans: 2 }
+  ];
+
+  window.showQuizPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Интерактивный тест-тренажёр по ВВТ • ЧПТК ОП-16';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+    let step = 0, score = 0;
+
+    function renderQuestion() {
+      if (step >= quizQuestions.length) {
+        const rank = score === quizQuestions.length ? 'Отличник боевой подготовки (100%)' : score >= 6 ? 'Специалист 1-го класса' : 'Курсант учебного центра';
+        if (score >= 6 && typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(6);
+        box.innerHTML = `
+          <div style="grid-column: 1 / -1;">
+            <div style="margin-bottom: 18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+            <div class="quiz-card" style="text-align:center;">
+              <div class="struct-badge">РЕЗУЛЬТАТ ПРОВЕРКИ ЗНАНИЙ</div>
+              <h2 style="font-size:28px; color:#ffffff; margin:10px 0;">Ваш счёт: ${score} из ${quizQuestions.length}</h2>
+              <p style="color:#00b4ff; font-size:18px; font-weight:800; margin-bottom:22px;">Присвоенный уровень: ${rank}</p>
+              <button class="btn-go" style="width:auto; padding:12px 26px;" onclick="showQuizPage(true)">Пройти тест заново ↻</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const item = quizQuestions[step];
+      box.innerHTML = `
+        <div style="grid-column: 1 / -1;">
+          <div style="margin-bottom: 18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+          <div class="quiz-card">
+            <div class="struct-badge">ВОПРОС ${step + 1} ИЗ ${quizQuestions.length} • ПРАВИЛЬНЫХ ОТВЕТОВ: ${score}</div>
+            <h3 style="color:#ffffff; font-size:20px; margin:8px 0 20px; line-height:1.45;">${item.q}</h3>
+            <div id="quiz-opts">
+              ${item.opts.map((opt, idx) => `<button class="quiz-opt" data-idx="${idx}">${opt}</button>`).join('')}
+            </div>
+            <div id="quiz-next-wrap" style="margin-top:16px; display:none;">
+              <button id="quiz-next-btn" class="btn-go" style="width:auto; padding:10px 24px;">Следующий вопрос →</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const optBtns = box.querySelectorAll('.quiz-opt');
+      optBtns.forEach(btn => {
+        btn.onclick = () => {
+          const chosen = Number(btn.dataset.idx);
+          optBtns.forEach((b, i) => {
+            b.disabled = true;
+            if (i === item.ans) b.classList.add('correct');
+            else if (i === chosen) b.classList.add('wrong');
+          });
+          if (chosen === item.ans) score++;
+          document.getElementById('quiz-next-wrap').style.display = 'block';
+        };
+      });
+
+      document.getElementById('quiz-next-btn').onclick = () => { step++; renderQuestion(); };
+    }
+
+    renderQuestion();
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'quiz' }, '', '#quiz');
+  };
+
+  if (document.getElementById('home-page') && document.getElementById('home-page').style.display !== 'none' && !location.hash.startsWith('#cat-') && !['#structure', '#compare', '#quiz'].includes(location.hash)) {
+    window.showHome('all', true);
+  }
+})();
