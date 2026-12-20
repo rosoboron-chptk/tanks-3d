@@ -5925,3 +5925,6 @@ renderHomeView('all');
     };
   }
 })();
+;try {
+  document.querySelectorAll('#btn-parade-fly, #kuplinov-player-bar, #kuplinov-audio, #kup-eq-box, .kuplinov-music-btn, .ny-bell-btn').forEach(el => el.remove());
+} catch (e) {}
