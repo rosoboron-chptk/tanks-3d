@@ -6130,3 +6130,117 @@ renderHomeView('all');
     };
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function enable200QuestionsEngine() {
+    const shuffle = (arr) => {
+      const c = [...arr];
+      for (let i = c.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      return c;
+    };
+
+    window.showQuizPage = function(skipHistory = false) {
+      document.getElementById('home-page').style.display = 'block';
+      document.getElementById('tank-page').style.display = 'none';
+      const bc = document.getElementById('home-bc');
+      if (bc) bc.innerText = 'Общевойсковой экзамен по вооружению ВС РФ (База: 200 вопросов)';
+
+      const box = document.getElementById('catalog-container');
+      if (!box) return;
+
+      const bank = Array.isArray(window.FULL_ARMY_QUIZ_200) && window.FULL_ARMY_QUIZ_200.length > 0
+        ? window.FULL_ARMY_QUIZ_200
+        : [["Какой комплекс активной защиты установлен на ОБТ Т-14 «Армата»?", "«Афганит»", "«Арена-М»", "«Дрозд-2»", "«Штора-1»"]];
+
+      let used = [];
+      try { used = JSON.parse(localStorage.getItem('chptk_used_q200') || '[]'); } catch (e) {}
+      let available = bank.map((_, idx) => idx).filter(idx => !used.includes(idx));
+      if (available.length < 10) {
+        used = [];
+        available = bank.map((_, idx) => idx);
+      }
+
+      const chosenIndices = shuffle(available).slice(0, 10);
+      used.push(...chosenIndices);
+      try { localStorage.setItem('chptk_used_q200', JSON.stringify(used)); } catch (e) {}
+
+      const questions = chosenIndices.map(idx => {
+        const row = bank[idx];
+        const qText = row[0];
+        const correctAnswer = row[1];
+        const mixedOpts = shuffle([row[1], row[2], row[3], row[4]]);
+        return {
+          q: qText,
+          opts: mixedOpts,
+          ans: mixedOpts.indexOf(correctAnswer)
+        };
+      });
+
+      let step = 0, score = 0;
+
+      function renderStep() {
+        if (step >= questions.length) {
+          const rank = score >= 9
+            ? 'Отличник боевой подготовки (Высший уровень)'
+            : score >= 7
+            ? 'Специалист 1-го класса'
+            : score >= 5
+            ? 'Специалист 2-го класса'
+            : 'Курсант (рекомендуется повторить матчасть ВС РФ)';
+
+          if (score >= 7 && typeof window.launchHolidaySalute === 'function') {
+            window.launchHolidaySalute(6);
+          }
+
+          box.innerHTML = `
+            <div style="grid-column:1/-1;">
+              <div style="margin-bottom:18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+              <div class="quiz-card" style="text-align:center;">
+                <div class="struct-badge">ПРОЙДЕНО ИЗ БАЗЫ: ${used.length} / ${bank.length} ВОПРОСОВ</div>
+                <h2 style="font-size:28px;color:#ffffff;margin:10px 0;">Результат билета: ${score} из ${questions.length}</h2>
+                <p style="color:#00b4ff;font-size:18px;font-weight:800;margin-bottom:22px;">Присвоенная квалификация: ${rank}</p>
+                <button class="btn-go" style="width:auto;padding:12px 26px;" onclick="showQuizPage(true)">Следующий билет (10 новых вопросов) ↻</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const q = questions[step];
+        box.innerHTML = `
+          <div style="grid-column:1/-1;">
+            <div style="margin-bottom:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button>
+              <button class="ui-btn" onclick="showQuizPage(true)">↻ Новый билет (база ${bank.length} вопр.)</button>
+            </div>
+            <div class="quiz-card">
+              <div class="struct-badge">БАЗА ВС РФ (${bank.length} ВОПР.) • ВОПРОС ${step + 1} ИЗ ${questions.length} • ВЕРНЫХ: ${score}</div>
+              <h3 style="color:#ffffff;font-size:19.5px;margin:8px 0 18px;line-height:1.45;">${q.q}</h3>
+              <div>${q.opts.map((o, idx) => `<button class="quiz-opt" data-idx="${idx}">${o}</button>`).join('')}</div>
+              <div id="q-next" style="margin-top:16px;display:none;"><button id="q-next-btn" class="btn-go" style="width:auto;padding:10px 24px;">Следующий вопрос →</button></div>
+            </div>
+          </div>
+        `;
+
+        const btns = box.querySelectorAll('.quiz-opt');
+        btns.forEach(b => b.onclick = () => {
+          const ch = Number(b.dataset.idx);
+          btns.forEach((el, i) => {
+            el.disabled = true;
+            if (i === q.ans) el.classList.add('correct');
+            else if (i === ch) el.classList.add('wrong');
+          });
+          if (ch === q.ans) score++;
+          document.getElementById('q-next').style.display = 'block';
+        });
+        document.getElementById('q-next-btn').onclick = () => { step++; renderStep(); };
+      }
+
+      renderStep();
+      window.scrollTo(0, 0);
+      if (!skipHistory) history.pushState({ view: 'quiz' }, '', '#quiz');
+    };
+  })();
+} catch (err) { console.error(err); }
