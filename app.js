@@ -5776,3 +5776,63 @@ renderHomeView('all');
     };
   });
 })();
+(function fixKuplinovAudioFallback() {
+  const player = document.getElementById('kuplinov-audio');
+  const bar = document.getElementById('kuplinov-player-bar');
+  if (!player || !bar) return;
+
+  player.muted = false;
+  player.volume = 1.0;
+
+  const trackFiles = {
+    god: ['kuplinov-god.mp4', 'kuplinov-god.mp3'],
+    hit: ['kuplinov-hit.mp4', 'kuplinov-hit.mp3']
+  };
+
+  function getUrls(files) {
+    const urls = [];
+    files.forEach(f => {
+      urls.push('./' + f);
+      urls.push('https://jsdelivr.net' + f);
+      urls.push('https://jsdelivr.net' + f);
+      urls.push('https://githubusercontent.com' + f);
+    });
+    return urls;
+  }
+
+  let currentList = [];
+  let currentIdx = 0;
+
+  player.onerror = () => {
+    currentIdx++;
+    if (currentIdx < currentList.length) {
+      player.src = currentList[currentIdx];
+      player.play().catch(() => {});
+    }
+  };
+
+  bar.querySelectorAll('.kup-btn').forEach(btn => {
+    const clone = btn.cloneNode(true);
+    btn.parentNode.replaceChild(clone, btn);
+
+    clone.onclick = () => {
+      const tid = clone.dataset.tid;
+      const isSamePlaying = clone.classList.contains('playing') && !player.paused;
+
+      bar.querySelectorAll('.kup-btn').forEach(b => b.classList.remove('playing'));
+      player.pause();
+
+      if (isSamePlaying) return;
+
+      clone.classList.add('playing');
+      if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+
+      currentList = getUrls(trackFiles[tid] || []);
+      currentIdx = 0;
+      player.src = currentList[0];
+      player.play().catch(() => {
+        player.onerror();
+      });
+    };
+  });
+})();
