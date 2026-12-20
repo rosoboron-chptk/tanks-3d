@@ -1958,3 +1958,13 @@ renderHomeView('all');
     }
   }
 })();
+(function switchCdnToChptk() {
+  const newCdn = ['https://', 'cdn.jsdelivr', '.net/gh/rosoboron-chptk/tanks-3d@main/'].join('');
+  const oldCdn = ['https://', 'cdn.jsdelivr', '.net/gh/rosoboron-cptk/tanks-3d@main/'].join('');
+  if (typeof items !== 'undefined') {
+    items.forEach(item => {
+      if (item.model) item.model = item.model.replace(oldCdn, newCdn);
+      if (item.hero) item.hero = item.hero.replace(oldCdn, newCdn);
+    });
+  }
+})();
