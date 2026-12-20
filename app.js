@@ -5689,3 +5689,90 @@ renderHomeView('all');
     recalc();
   };
 })();
+(function cleanSimulatorsAndSetKuplinovPlayer() {
+  // 1. Полностью удаляем все кнопки и вкладки «Симуляторы», а также старые кнопки музыки
+  document.querySelectorAll('.nav-sims, #banner-sims-btn, .ny-bell-btn, .kuplinov-music-btn, #kuplinov-audio, #kuplinov-player-bar').forEach(el => el.remove());
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #kuplinov-player-bar {
+      position: fixed;
+      right: 315px;
+      bottom: 18px;
+      z-index: 145;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .kup-btn {
+      background: rgba(6, 13, 24, 0.94);
+      border: 1px solid #2ecc71;
+      color: #2ecc71;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 8px 12px;
+      cursor: pointer;
+      clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+      box-shadow: 0 0 16px rgba(46, 204, 113, 0.3);
+      transition: 0.25s;
+      white-space: nowrap;
+    }
+    .kup-btn:hover, .kup-btn.playing {
+      background: #2ecc71;
+      color: #050910;
+      box-shadow: 0 0 24px rgba(46, 204, 113, 0.75);
+    }
+    body.ny-off #kuplinov-player-bar {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(css);
+
+  const cdnBase = ['https://', 'cdn.jsdelivr', '.net/gh/rosoboron-chptk/tanks-3d@main/'].join('');
+  const tracks = [
+    { id: 'god', label: '🎄 Куплиновый Год', sources: [cdnBase + 'kuplinov-god.mp4', './kuplinov-god.mp4', cdnBase + 'kuplinov-god.mp3', './kuplinov-god.mp3'] },
+    { id: 'hit', label: '🎹 Супер Мега Хит', sources: [cdnBase + 'kuplinov-hit.mp4', './kuplinov-hit.mp4', cdnBase + 'kuplinov-hit.mp3', './kuplinov-hit.mp3'] }
+  ];
+
+  const player = document.createElement('video');
+  player.id = 'kuplinov-audio';
+  player.loop = true;
+  player.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(player);
+
+  let activeTrackId = null;
+
+  const bar = document.createElement('div');
+  bar.id = 'kuplinov-player-bar';
+  bar.innerHTML = tracks.map(t => `<button class="kup-btn" data-tid="${t.id}">${t.label}</button>`).join('');
+  document.body.appendChild(bar);
+
+  function tryPlaySources(srcList, idx = 0) {
+    if (idx >= srcList.length) return;
+    player.src = srcList[idx];
+    player.play().catch(() => {
+      tryPlaySources(srcList, idx + 1);
+    });
+  }
+
+  bar.querySelectorAll('.kup-btn').forEach(btn => {
+    btn.onclick = () => {
+      const tid = btn.dataset.tid;
+      const track = tracks.find(x => x.id === tid);
+      if (!track) return;
+
+      if (activeTrackId === tid && !player.paused) {
+        player.pause();
+        activeTrackId = null;
+        bar.querySelectorAll('.kup-btn').forEach(b => b.classList.remove('playing'));
+        return;
+      }
+
+      activeTrackId = tid;
+      bar.querySelectorAll('.kup-btn').forEach(b => b.classList.toggle('playing', b.dataset.tid === tid));
+      if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+      tryPlaySources(track.sources, 0);
+    };
+  });
+})();
