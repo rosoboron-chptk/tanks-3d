@@ -4575,3 +4575,520 @@ renderHomeView('all');
     if (!skipHistory) history.pushState({ view: 'tboard' }, '', '#tboard');
   };
 })();
+(function upgradeDistrictsTacticalSelectorAndSynthMusic() {
+  // 1. Гарантированно добавляем «Карту округов» в верхнее меню, если её там ещё нет
+  const navMenu = document.querySelector('.nav-menu');
+  if (navMenu && !navMenu.querySelector('.nav-map')) {
+    navMenu.insertAdjacentHTML('beforeend', `
+      <li class="nav-item nav-map"><a class="nav-link neon-nav-btn" onclick="showDistrictsMapPage()">Карта округов</a></li>
+    `);
+  }
+
+  // Страница «Карта округов РФ»
+  const districtsData = [
+    {
+      id: 'mvo', name: 'Московский военный округ (МВО)', hq: 'Штаб: г. Москва',
+      desc: 'Прикрытие центрального промышленного района, столицы государства и стратегических направлений западного театра.',
+      units: ['t90m', 't80', 'iskander', 's400pu', 'pantsir']
+    },
+    {
+      id: 'lvo', name: 'Ленинградский военный округ (ЛВО) и Северный флот', hq: 'Штаб: г. Санкт-Петербург / г. Североморск',
+      desc: 'Обеспечение безопасности северо-западных рубежей, Балтийского региона и Арктической зоны РФ.',
+      units: ['petr', 'shtorm', 't80', 's350', 'bereg']
+    },
+    {
+      id: 'yuvo', name: 'Южный военный округ (ЮВО)', hq: 'Штаб: г. Ростов-на-Дону',
+      desc: 'Защита южных рубежей России, Черноморского и Каспийского регионов, горных и приморских направлений.',
+      units: ['t90arena', 'bmpt', 'ka52', 'mi28nm', 'bukm3', 'bmp3f']
+    },
+    {
+      id: 'tsvo', name: 'Центральный военный округ (ЦВО)', hq: 'Штаб: г. Екатеринбург',
+      desc: 'Крупнейший по площади военный округ, охватывающий Поволжье, Урал, Сибирь и центральноазиатское направление.',
+      units: ['t72b3m', 'tos1a', 'uragan', 'tu95', 'torm2', 'chmzap']
+    },
+    {
+      id: 'vvo', name: 'Восточный военный округ (ВВО) и Тихоокеанский флот', hq: 'Штаб: г. Хабаровск / г. Владивосток',
+      desc: 'Оборона Дальнего Востока, Забайкалья, Курильской гряды и тихоокеанских морских рубежей России.',
+      units: ['su35', 'tu22', 'bereg', 'btr82at', 'kamaz', 'ural']
+    }
+  ];
+
+  window.showDistrictsMapPage = function(selectedId = 'mvo', skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Военно-административное деление РФ • Округа и флоты';
+
+    const box = document.getElementById('catalog-container');
+    if (!box || typeof items === 'undefined') return;
+
+    const current = districtsData.find(d => d.id === selectedId) || districtsData[0];
+    const distItems = items.filter(x => current.units.includes(x.id));
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Военные округа и объединения Вооружённых Сил РФ</h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin:18px 0 24px;">
+          ${districtsData.map(d => `
+            <div class="dist-btn-card ${d.id === current.id ? 'active' : ''}" style="background:linear-gradient(160deg, ${d.id === current.id ? '#102847' : '#0b1829'} 0%, #060d17 100%); border:1px solid ${d.id === current.id ? '#00b4ff' : '#183d66'}; border-left:4px solid #00b4ff; padding:16px; cursor:pointer;" onclick="showDistrictsMapPage('${d.id}', true)">
+              <div style="color:#00b4ff; font-size:11.5px; font-weight:800; margin-bottom:4px;">${d.hq}</div>
+              <div style="color:#ffffff; font-size:15.5px; font-weight:800;">${d.name}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="cmp-box" style="margin-bottom:24px;">
+          <div class="struct-badge">${current.hq}</div>
+          <h3 style="color:#ffffff; font-size:22px; margin:6px 0 10px;">${current.name}</h3>
+          <p style="color:#d4e6f9; font-size:15px; margin-bottom:18px;">${current.desc}</p>
+          <div style="color:#00b4ff; font-size:13px; font-weight:800; text-transform:uppercase; margin-bottom:14px;">Техника на вооружении округа:</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px;">
+            ${distItems.map(it => `
+              <div class="tank-card" onclick="openTank('${it.id}')">
+                <div class="tank-card-img" style="height:150px;">
+                  <span class="tank-card-tag">${it.tag}</span>
+                  <img src="${it.hero}" alt="${it.name}" onerror="handleImgFallback(this)">
+                </div>
+                <div class="tank-card-body"><div><h2 style="font-size:16px;">${it.name}</h2></div><div class="btn-go">Осмотреть в 3D →</div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'districts' }, '', '#districts');
+  };
+
+  // 2. Обновлённый «Боевой порядок» с выбором конкретной техники (Танки, Авиация, Арта, ПВО)
+  window.showTacticalBoardPage = function(skipHistory = false) {
+    document.getElementById('home-page').style.display = 'block';
+    document.getElementById('tank-page').style.display = 'none';
+    const bc = document.getElementById('home-bc');
+    if (bc) bc.innerText = 'Тактическая доска • Расстановка сил и средств';
+
+    const box = document.getElementById('catalog-container');
+    if (!box) return;
+
+    const unitCatalog = {
+      tank: {
+        title: '🛡️ Танки и БМПТ', col: '#2ecc71', icon: '🛡️',
+        models: ['Т-90М «Прорыв»', 'Т-14 «Армата»', 'Т-80БВМ', 'Т-72Б3М', 'БМПТ «Терминатор»']
+      },
+      air: {
+        title: '✈️ Авиация ВКС', col: '#38bdf8', icon: '✈️',
+        models: ['Истребитель Су-35С', 'Штурмовик Су-25', 'Ракетоносец Ту-95МС', 'Вертолёт Ка-52', 'Вертолёт Ми-28НМ']
+      },
+      arty: {
+        title: '💥 Артиллерия и РСЗО', col: '#facc15', icon: '💥',
+        models: ['САУ «Коалиция-СВ»', 'САО «Хоста»', 'РСЗО «Ураган»', 'ОТРК «Искандер-М»', 'ТОС-1А «Солнцепёк»']
+      },
+      pvo: {
+        title: '📡 Системы ПВО', col: '#ff7b00', icon: '📡',
+        models: ['ЗРС С-400 «Триумф»', 'ЗРК С-350 «Витязь»', 'ЗРПК «Панцирь-С1»', 'ЗРК «Тор-М2»', 'ЗРК «Бук-М3»']
+      }
+    };
+
+    let activeGroup = 'tank';
+    let activeModel = unitCatalog.tank.models[0];
+    let isArrowMode = false;
+    const placedUnits = [];
+    const arrows = [];
+    let dragStart = null;
+
+    box.innerHTML = `
+      <div style="grid-column: 1 / -1;">
+        <div style="margin-bottom: 14px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+        <h2 class="section-title">Тактическая доска «Боевой порядок»</h2>
+        <p style="color:#a8c4e0; font-size:14px;">1) Выберите род войск → 2) Выберите конкретную машину → 3) Кликайте по карте для расстановки (или тяните «Стрелку удара»).</p>
+
+        <div id="tb-group-bar" class="tb-toolbar">
+          <button class="tb-unit-btn active" data-grp="tank">🛡️ Танки</button>
+          <button class="tb-unit-btn" data-grp="air">✈️ Авиация</button>
+          <button class="tb-unit-btn" data-grp="arty">💥 Артиллерия</button>
+          <button class="tb-unit-btn" data-grp="pvo">📡 ПВО</button>
+          <button class="tb-unit-btn" data-grp="arrow">↗️ Стрелка удара</button>
+          <button id="tb-clear-btn" class="ui-btn" style="margin-left:auto; border-color:#f43f5e; color:#f43f5e;">Очистить карту ✕</button>
+        </div>
+
+        <div id="tb-models-bar" class="tb-toolbar" style="background:rgba(0,180,255,0.06); padding:10px 14px; border-left:3px solid #00b4ff;"></div>
+
+        <canvas id="tactical-board-canvas" width="840" height="430"></canvas>
+      </div>
+    `;
+
+    const modelsBar = document.getElementById('tb-models-bar');
+    function renderModelsBar() {
+      if (isArrowMode) {
+        modelsBar.innerHTML = `<span style="color:#f43f5e; font-size:13px; font-weight:800;">Режим стрелки: зажмите кнопку мыши (или палец) на карте и протяните направление удара.</span>`;
+        return;
+      }
+      const grp = unitCatalog[activeGroup];
+      modelsBar.innerHTML = `<span style="color:#8fb3d9; font-size:12px; font-weight:800; margin-right:6px;">ОБРАЗЕЦ:</span>` +
+        grp.models.map(m => `
+          <button class="tb-unit-btn ${m === activeModel ? 'active' : ''}" style="font-size:12px; padding:6px 12px;" data-model="${m}">${grp.icon} ${m}</button>
+        `).join('');
+
+      modelsBar.querySelectorAll('[data-model]').forEach(btn => {
+        btn.onclick = () => {
+          activeModel = btn.dataset.model;
+          renderModelsBar();
+        };
+      });
+    }
+    renderModelsBar();
+
+    box.querySelectorAll('[data-grp]').forEach(btn => {
+      btn.onclick = () => {
+        box.querySelectorAll('[data-grp]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const g = btn.dataset.grp;
+        if (g === 'arrow') {
+          isArrowMode = true;
+        } else {
+          isArrowMode = false;
+          activeGroup = g;
+          activeModel = unitCatalog[g].models[0];
+        }
+        renderModelsBar();
+      };
+    });
+
+    const canvas = document.getElementById('tactical-board-canvas');
+    const ctx = canvas.getContext('2d');
+
+    document.getElementById('tb-clear-btn').onclick = () => {
+      placedUnits.length = 0; arrows.length = 0; drawBoard();
+    };
+
+    const getCoords = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = getCoords(e);
+      if (isArrowMode) {
+        dragStart = p;
+      } else {
+        const grp = unitCatalog[activeGroup];
+        placedUnits.push({ x: p.x, y: p.y, icon: grp.icon, label: activeModel, col: grp.col });
+        drawBoard();
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (isArrowMode && dragStart) {
+        const end = getCoords(e);
+        if (Math.hypot(end.x - dragStart.x, end.y - dragStart.y) > 20) {
+          arrows.push({ x1: dragStart.x, y1: dragStart.y, x2: end.x, y2: end.y });
+        }
+        dragStart = null;
+        drawBoard();
+      }
+    });
+
+    function drawArrow(x1, y1, x2, y2) {
+      const a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = '#f43f5e'; ctx.fillStyle = '#f43f5e'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 14 * Math.cos(a - 0.4), y2 - 14 * Math.sin(a - 0.4));
+      ctx.lineTo(x2 - 14 * Math.cos(a + 0.4), y2 - 14 * Math.sin(a + 0.4));
+      ctx.closePath(); ctx.fill();
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.14)'; ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      ctx.strokeStyle = 'rgba(0, 180, 255, 0.45)'; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.moveTo(0, canvas.height * 0.48);
+      ctx.quadraticCurveTo(canvas.width * 0.5, canvas.height * 0.36, canvas.width, canvas.height * 0.52);
+      ctx.stroke(); ctx.setLineDash([]);
+
+      arrows.forEach(a => drawArrow(a.x1, a.y1, a.x2, a.y2));
+      placedUnits.forEach(u => {
+        const boxW = Math.max(94, u.label.length * 6.8 + 18);
+        ctx.fillStyle = 'rgba(6, 14, 26, 0.94)';
+        ctx.strokeStyle = u.col;
+        ctx.lineWidth = 2;
+        ctx.fillRect(u.x - boxW / 2, u.y - 22, boxW, 44);
+        ctx.strokeRect(u.x - boxW / 2, u.y - 22, boxW, 44);
+
+        ctx.font = '15px "Segoe UI Emoji", Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(u.icon, u.x, u.y - 3);
+
+        ctx.fillStyle = u.col;
+        ctx.font = 'bold 10.5px Arial';
+        ctx.fillText(u.label, u.x, u.y + 14);
+      });
+    }
+
+    drawBoard();
+    window.scrollTo(0, 0);
+    if (!skipHistory) history.pushState({ view: 'tboard' }, '', '#tboard');
+  };
+
+  // 3. Глубокий атмосферный электронный синт-трек с басом и аккордами (стиль лобби Fortnite)
+  const oldBell = document.querySelector('.ny-bell-btn');
+  if (oldBell) {
+    const newBell = oldBell.cloneNode(true);
+    oldBell.parentNode.replaceChild(newBell, oldBell);
+
+    let playing = false;
+    let activeCtx = null;
+    let loopTimer = null;
+
+    function playWarmSynthPad(ctx, freqs, start, dur) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(680, start);
+      filter.frequency.linearRampToValueAtTime(1250, start + dur * 0.5);
+      filter.frequency.linearRampToValueAtTime(520, start + dur);
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, start);
+      master.gain.linearRampToValueAtTime(0.045, start + 0.18);
+      master.gain.setValueAtTime(0.045, start + dur - 0.25);
+      master.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+      filter.connect(master);
+      master.connect(ctx.destination);
+
+      freqs.forEach(f => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, start);
+        osc.connect(filter);
+        osc.start(start);
+        osc.stop(start + dur + 0.05);
+      });
+    }
+
+    function playSubBass(ctx, freq, start, dur) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.04);
+    }
+
+    function playLeadPluck(ctx, freq, start, dur) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200, start);
+      filter.frequency.exponentialRampToValueAtTime(650, start + dur);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.065, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, start);
+      osc2.frequency.setValueAtTime(freq * 1.003, start);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(start); osc2.start(start);
+      osc1.stop(start + dur + 0.05); osc2.stop(start + dur + 0.05);
+    }
+
+    function scheduleLobbyGroove(ctx) {
+      if (!playing) return;
+      const t0 = ctx.currentTime + 0.05;
+      const beat = 0.42; // 142 BPM half-time chill lobby groove
+
+      // 4 такта атмосферных аккордов (Am - F - C - G) + глубокий бас
+      const chords = [
+        { pad: [220.0, 261.63, 329.63], bass: 110.0 }, // Am
+        { pad: [174.61, 220.0, 261.63], bass: 87.31 }, // F
+        { pad: [261.63, 329.63, 392.0], bass: 130.81 }, // C
+        { pad: [196.0, 246.94, 293.66], bass: 98.0 }   // G
+      ];
+
+      chords.forEach((c, bar) => {
+        const barStart = t0 + bar * beat * 4;
+        playWarmSynthPad(ctx, c.pad, barStart, beat * 3.9);
+        playSubBass(ctx, c.bass, barStart, beat * 1.8);
+        playSubBass(ctx, c.bass, barStart + beat * 2.5, beat * 1.4);
+      });
+
+      // Плавная электронная лид-мелодия поверх аккордов
+      const lead = [
+        [659.25, 0, 1.5], [587.33, 1.5, 1.0], [523.25, 2.5, 1.5],
+        [440.00, 4.0, 1.5], [523.25, 5.5, 1.0], [587.33, 6.5, 1.5],
+        [659.25, 8.0, 1.5], [783.99, 9.5, 1.0], [659.25, 10.5, 1.5],
+        [587.33, 12.0, 1.5], [493.88, 13.5, 1.0], [523.25, 14.5, 1.5]
+      ];
+      lead.forEach(([freq, step, len]) => {
+        playLeadPluck(ctx, freq, t0 + step * beat, len * beat * 1.15);
+      });
+
+      const cycleMs = beat * 16 * 1000;
+      loopTimer = setTimeout(() => scheduleLobbyGroove(ctx), cycleMs - 80);
+    }
+
+    newBell.onclick = () => {
+      if (playing) {
+        playing = false;
+        clearTimeout(loopTimer);
+        if (activeCtx) { try { activeCtx.close(); } catch (e) {} }
+        newBell.classList.remove('ringing');
+        newBell.innerText = '🔔 Мелодия';
+        return;
+      }
+
+      playing = true;
+      newBell.classList.add('ringing');
+      newBell.innerText = '🔔 Лобби-трек (Стоп)';
+      if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+
+      try {
+        activeCtx = new (window.AudioContext || window.webkitAudioContext)();
+        scheduleLobbyGroove(activeCtx);
+      } catch (e) {
+        playing = false;
+        newBell.classList.remove('ringing');
+      }
+    };
+  }
+})();
+(function addTacticalGlossaryOnly() {
+  const glCss = document.createElement('style');
+  glCss.textContent = `
+    .tac-term {
+      border-bottom: 1px dashed #00b4ff;
+      color: #5cd6ff;
+      cursor: help;
+      position: relative;
+      font-weight: 700;
+    }
+    .tac-term:hover {
+      color: #facc15;
+      border-bottom-color: #facc15;
+    }
+    #tac-tooltip {
+      position: fixed;
+      z-index: 500;
+      max-width: 310px;
+      background: rgba(5, 11, 20, 0.97);
+      border: 1px solid #00b4ff;
+      border-left: 4px solid #facc15;
+      padding: 10px 14px;
+      color: #eef4fa;
+      font-size: 12.5px;
+      line-height: 1.5;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 180, 255, 0.35);
+      pointer-events: none;
+      display: none;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+    #tac-tooltip b {
+      display: block;
+      color: #facc15;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+  `;
+  document.head.appendChild(glCss);
+
+  const dictionary = {
+    'БОПС': 'Бронебойный оперённый подкалиберный снаряд — сверхскоростной сердечник из вольфрама или обеднённого урана для пробития многослойной брони танков.',
+    'КАЗ': 'Комплекс активной защиты — система с радарами и отстреливаемыми боеприпасами, уничтожающая подлетающие ракеты и гранаты на подлёте к танку.',
+    'АФАР': 'Активная фазированная антенная решётка — радар нового поколения с электронным управлением лучом, высокой дальностью и защитой от помех.',
+    'ПТУР': 'Противотанковая управляемая ракета — ракета с лазерным, радиокомандным или тепловизионным наведением для поражения бронетехники.',
+    'ОФС': 'Осколочно-фугасный снаряд — боеприпас для поражения живой силы, укреплений и небронированной техники осколками и ударной волной.',
+    'ГТД': 'Газотурбинный двигатель — компактная силовая установка высокой мощности с лёгким запуском при экстремальных морозах до -50 °C.',
+    'АСЦ': 'Автомат сопровождения цели — цифровой модуль прицела, удерживающий цель в перекрестии без участия наводчика во время движения танка.',
+    'ТПК': 'Транспортно-пусковой контейнер — герметичный пенал, в котором зенитная или противотанковая ракета хранится, перевозится и из которого стартует.',
+    'РЛС': 'Радиолокационная станция — комплекс обнаружения, сопровождения и наведения на воздушные, наземные или надводные цели.',
+    'РЭБ': 'Радиоэлектронная борьба — подавление радиосвязи, радаров, спутниковой навигации и каналов управления БПЛА противника.',
+    'УВТ': 'Управляемый вектор тяги — отклоняемые сопла реактивных двигателей истребителя, обеспечивающие сверхманёвренность на любых скоростях.',
+    'БРЭО': 'Бортовое радиоэлектронное оборудование — комплекс радаров, навигации, связи и прицельных систем самолёта или вертолёта.',
+    'ОЛС': 'Оптико-локационная станция — пассивная система обнаружения целей по тепловому излучению без демаскирующего радиоизлучения.',
+    'ВЛД': 'Верхняя лобовая деталь — наиболее защищённая наклонная бронеплита носовой части корпуса танка.',
+    'МТО': 'Моторно-трансмиссионное отделение (в танке) или Материально-техническое обеспечение (служба тыла и логистики ВС РФ).',
+    'ДЗ': 'Динамическая защита — навесные или встроенные блоки со взрывчатым веществом, разрушающие кумулятивную струю или подкалиберный сердечник при попадании.',
+    'СУО': 'Система управления огнём — комплекс датчиков, баллистического вычислителя и прицелов для точной стрельбы с места и в движении.'
+  };
+
+  const tooltip = document.createElement('div');
+  tooltip.id = 'tac-tooltip';
+  document.body.appendChild(tooltip);
+
+  function highlightTermsInContainer(container) {
+    if (!container) return;
+    const keys = Object.keys(dictionary);
+    const regex = new RegExp(`\\b(${keys.join('|')})\\b`, 'g');
+
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.parentElement && !n.parentElement.closest('.tac-term, button, script, style')) {
+        textNodes.push(n);
+      }
+    }
+
+    textNodes.forEach(node => {
+      if (!regex.test(node.nodeValue)) return;
+      const span = document.createElement('span');
+      span.innerHTML = node.nodeValue.replace(regex, (match) =>
+        `<span class="tac-term" data-term="${match}">${match}</span>`
+      );
+      node.parentNode.replaceChild(span, node);
+    });
+  }
+
+  document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest('.tac-term');
+    if (!el) return;
+    const term = el.dataset.term;
+    if (!dictionary[term]) return;
+    tooltip.innerHTML = `<b>${term}</b>${dictionary[term]}`;
+    tooltip.style.display = 'block';
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (tooltip.style.display !== 'block') return;
+    const x = Math.min(window.innerWidth - 325, e.clientX + 14);
+    const y = Math.min(window.innerHeight - 110, e.clientY + 14);
+    tooltip.style.left = Math.max(10, x) + 'px';
+    tooltip.style.top = Math.max(10, y) + 'px';
+  });
+
+  document.addEventListener('pointerout', (e) => {
+    if (e.target.closest('.tac-term')) {
+      tooltip.style.display = 'none';
+    }
+  });
+
+  const origOpenTank = window.openTank;
+  if (typeof origOpenTank === 'function') {
+    window.openTank = function(id, skipHistory = false) {
+      origOpenTank(id, skipHistory);
+      setTimeout(() => {
+        highlightTermsInContainer(document.getElementById('t-desc'));
+        highlightTermsInContainer(document.getElementById('t-table'));
+      }, 30);
+    };
+  }
+})();
