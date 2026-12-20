@@ -5928,3 +5928,205 @@ renderHomeView('all');
 ;try {
   document.querySelectorAll('#btn-parade-fly, #kuplinov-player-bar, #kuplinov-audio, #kup-eq-box, .kuplinov-music-btn, .ny-bell-btn').forEach(el => el.remove());
 } catch (e) {}
+;try {
+  (function upgradeFullArmyQuiz() {
+    const shuffle = (arr) => {
+      const c = [...arr];
+      for (let i = c.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      return c;
+    };
+
+    // Расширенный банк вопросов по всему вооружению и родам войск ВС РФ
+    const allArmyBank = [
+      { q: 'Какой гиперзвуковой авиационный ракетный комплекс размещается на модернизированных перехватчиках МиГ-31К?', opts: ['Х-47М2 «Кинжал»', '3М22 «Циркон»', '9М723 «Искандер-М»', 'Х-101'], ans: 0 },
+      { q: 'Какой подвижный грунтовый ракетный комплекс с МБР РС-24 составляет основу мобильной группировки РВСН?', opts: ['ПГРК «Ярс»', 'ОТРК «Искандер-М»', 'БРК «Бастион»', 'ЗРС С-500 «Прометей»'], ans: 0 },
+      { q: 'Какие атомные подводные крейсеры стратегического назначения (проекта 955А) несут баллистические ракеты «Булава»?', opts: ['РПКСН типа «Борей-А»', 'АПЛ типа «Ясень-М»', 'ДЭПЛ типа «Варшавянка»', 'ТАРКР проекта 1144 «Орлан»'], ans: 0 },
+      { q: 'Какая гиперзвуковая корабельная противокорабельная ракета входит в боекомплект фрегатов проекта 22350 («Адмирал Горшков»)?', opts: ['3М22 «Циркон»', 'П-700 «Гранит»', 'Х-35 «Уран»', 'Р-37М'], ans: 0 },
+      { q: 'Какая дальнобойная реактивная система залпового огня калибра 300 мм с управляемыми снарядами пришла на смену РСЗО «Смерч»?', opts: ['9К515 «Торнадо-С»', '9К51М «Торнадо-Г»', 'ТОС-2 «Тосочка»', '9К57 «Ураган»'], ans: 0 },
+      { q: 'Какой многофункциональный истребитель пятого поколения серийно поступает на вооружение ВКС РФ?', opts: ['Су-57', 'Су-35С', 'МиГ-35', 'Су-34'], ans: 0 },
+      { q: 'Какой береговой ракетный комплекс ВМФ РФ оснащён сверхзвуковыми противокорабельными ракетами П-800 «Оникс»?', opts: ['К-300П «Бастион-П»', '3К60 «Бал»', 'А-222 «Берег»', '4К51 «Рубеж»'], ans: 0 },
+      { q: 'Какой переносной противотанковый ракетный комплекс с наведением по лазерному лучу способен пробивать до 1200–1300 мм брони за ДЗ?', opts: ['9К135 «Корнет»', '9К111 «Фагот»', '9К115 «Метис»', 'РПГ-7В'], ans: 0 },
+      { q: 'Какая зенитная ракетная система дальнего действия и ПРО способна перехватывать гиперзвуковые цели и баллистические ракеты в ближнем космосе?', opts: ['С-500 «Прометей»', 'С-350 «Витязь»', '9К332 «Тор-М2»', '9К37М3 «Бук-М3»'], ans: 0 },
+      { q: 'Какая авиадесантируемая боевая машина пехоты с башенным модулем «Бахча-У» состоит на вооружении ВДВ РФ?', opts: ['БМД-4М', 'БМП-3', 'БТР-82АТ', 'БРДМ-2'], ans: 0 },
+      { q: 'К какому роду войск штатно относятся тяжёлые огнемётные системы ТОС-1А «Солнцепёк» и ТОС-2 «Тосочка»?', opts: ['Войска радиационной, химической и биологической защиты (РХБЗ)', 'Ракетные войска и артиллерия (РВиА)', 'Инженерные войска', 'Воздушно-десантные войска (ВДВ)'], ans: 0 },
+      { q: 'Какой основной автомат калибра 5,45×39 мм принят на вооружение ВС РФ в рамках экипировки «Ратник»?', opts: ['АК-12', 'АК-103', 'АКМ', 'АС «Вал»'], ans: 0 },
+      { q: 'Какой самолёт дальнего радиолокационного дозора и управления (ДРЛОиУ) выполняет функции «летающего радара» ВКС РФ?', opts: ['А-50У', 'Ил-76МД-90А', 'Ту-22М3', 'Ан-124 «Руслан»'], ans: 0 },
+      { q: 'Какая самоходная артиллерийская установка калибра 152 мм на колёсном шасси КамАЗ создана для высокомобильных соединений?', opts: ['2С43 «Мальва»', '2С35 «Коалиция-СВ»', '2С19М2 «Мста-С»', '2С34 «Хоста»'], ans: 0 },
+      { q: 'Какой российский стратегический ракетный комплекс шахтного базирования оснащён гиперзвуковыми планирующими крылатыми блоками?', opts: ['«Авангард»', '«Искандер-М»', '«Калибр-НК»', '«Панцирь-С1»'], ans: 0 },
+      { q: 'Какой фронтовой сверхзвуковой истребитель-бомбардировщик с бронированной кабиной и расположением экипажа «бок о бок» стоит на вооружении ВКС?', opts: ['Су-34', 'Су-25СМ3', 'МиГ-29СМТ', 'Як-130'], ans: 0 }
+    ];
+
+    function getSubType(item) {
+      const text = (item.name + ' ' + item.short + ' ' + item.tag).toLowerCase();
+      if (text.includes('вертолёт') || text.includes('вертолет') || item.id.startsWith('mi') || item.id === 'ka52') return 'heli';
+      if (text.includes('самолёт') || text.includes('истребитель') || text.includes('штурмовик') || text.includes('ракетоносец') || text.includes('транспортный')) return 'plane';
+      if (text.includes('танк') || item.id.startsWith('t90') || item.id.startsWith('t80') || item.id === 't14' || item.id === 't72b3m') return 'tank';
+      if (text.includes('бмп') || text.includes('бтр') || text.includes('тайфун') || text.includes('брдм') || text.includes('ракушка') || text.includes('бмпт')) return 'afv';
+      if (text.includes('сау') || text.includes('рсзо') || text.includes('отрк') || text.includes('тос-') || text.includes('хоста') || text.includes('коалиция') || text.includes('ураган')) return 'arty';
+      if (item.cat === 'ad') return 'pvo';
+      if (item.cat === 'navy') return 'navy';
+      if (item.cat === 'uav') return 'uav';
+      if (item.cat === 'small') return 'small';
+      return item.cat || 'other';
+    }
+
+    function maskClues(desc) {
+      return desc
+        .replace(/^(Основной боевой танк|Военно-транспортный штурмовой вертолёт|Разведывательно-ударный вертолёт|Транспортно-боевой вертолёт|Ударный вертолёт|Многофункциональный истребитель|Сверхзвуковой ракетоносец-бомбардировщик|Стратегический турбовинтовой ракетоносец|Бронированный дозвуковой штурмовик|Тяжёлый военно-транспортный самолёт|Тяжёлый атомный ракетный крейсер|Зенитная ракетная система|Зенитный ракетный комплекс|Зенитный ракетно-пушечный комплекс|Самоходная артиллерийская установка|Реактивная система залпового огня|Автомат Калашникова|Снайперская винтовка)/i, 'Образец вооружения')
+        .replace(/вертолёт|танк|истребитель|крейсер|автомат|винтовка/gi, 'комплекс');
+    }
+
+    function buildCombinedQuestions(total = 10) {
+      const result = [];
+
+      // 1. Берём 5 случайных вопросов из расширенного банка по всем ВС РФ
+      shuffle(allArmyBank).slice(0, 5).forEach(qObj => {
+        const correctText = qObj.opts[qObj.ans];
+        const mixedOpts = shuffle(qObj.opts);
+        result.push({
+          q: qObj.q,
+          img: null,
+          opts: mixedOpts,
+          ans: mixedOpts.indexOf(correctText)
+        });
+      });
+
+      // 2. Генерируем 5 вопросов по конкретным образцам из каталога (с фото и ТТХ среди одноклассников)
+      if (typeof items !== 'undefined' && items.length >= 10) {
+        const pool = shuffle(items);
+        for (let i = 0; i < pool.length && result.length < total; i++) {
+          const target = pool[i];
+          const sub = getSubType(target);
+          let peers = shuffle(items.filter(x => x.id !== target.id && getSubType(x) === sub));
+          if (peers.length < 3) {
+            const sameCat = shuffle(items.filter(x => x.id !== target.id && x.cat === target.cat && !peers.includes(x)));
+            peers = [...peers, ...sameCat];
+          }
+          if (peers.length < 3) continue;
+
+          const mode = result.length % 3;
+          if (mode === 0 && target.hero) {
+            const opts = shuffle([target.name, peers[0].name, peers[1].name, peers[2].name]);
+            result.push({
+              q: 'Определите точное наименование образца на фотографии:',
+              img: target.hero,
+              opts,
+              ans: opts.indexOf(target.name)
+            });
+          } else if (mode === 1 && target.stats && target.stats.length > 0) {
+            const st = target.stats[Math.floor(Math.random() * target.stats.length)];
+            const wrongVals = [];
+            for (const p of peers) {
+              if (p.stats) {
+                const m = p.stats.find(s => s[1].toLowerCase() === st[1].toLowerCase() && s[0] !== st[0]);
+                if (m && !wrongVals.includes(m[0])) wrongVals.push(m[0]);
+              }
+              if (wrongVals.length >= 3) break;
+            }
+            if (wrongVals.length >= 3) {
+              const opts = shuffle([st[0], ...wrongVals.slice(0, 3)]);
+              result.push({
+                q: `Какой показатель «${st[1]}» имеет ${target.name}?`,
+                img: null,
+                opts,
+                ans: opts.indexOf(st[0])
+              });
+              continue;
+            }
+          }
+
+          if (result.length < total && (mode === 2 || result.length === 5 + i)) {
+            const opts = shuffle([target.name, peers[0].name, peers[1].name, peers[2].name]);
+            result.push({
+              q: `Какой образец соответствует описанию: «${maskClues(target.short)}»?`,
+              img: null,
+              opts,
+              ans: opts.indexOf(target.name)
+            });
+          }
+        }
+      }
+
+      return shuffle(result).slice(0, total);
+    }
+
+    window.showQuizPage = function(skipHistory = false) {
+      document.getElementById('home-page').style.display = 'block';
+      document.getElementById('tank-page').style.display = 'none';
+      const bc = document.getElementById('home-bc');
+      if (bc) bc.innerText = 'Общевойсковой экзаменационный тест по ВВТ РФ • ЧПТК ОП-16';
+
+      const box = document.getElementById('catalog-container');
+      if (!box) return;
+
+      const questions = buildCombinedQuestions(10);
+      let step = 0, score = 0;
+
+      function renderStep() {
+        if (step >= questions.length) {
+          const rank = score >= 9
+            ? 'Отличник боевой подготовки (Высший балл)'
+            : score >= 7
+            ? 'Специалист 1-го класса'
+            : score >= 5
+            ? 'Специалист 2-го класса'
+            : 'Курсант (рекомендуется повторить справочник ВВТ)';
+
+          if (score >= 7 && typeof window.launchHolidaySalute === 'function') {
+            window.launchHolidaySalute(6);
+          }
+
+          box.innerHTML = `
+            <div style="grid-column:1/-1;">
+              <div style="margin-bottom:18px;"><button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button></div>
+              <div class="quiz-card" style="text-align:center;">
+                <div class="struct-badge">ИТОГИ ОБЩЕВОЙСКОВОГО ТЕСТА</div>
+                <h2 style="font-size:28px;color:#ffffff;margin:10px 0;">Результат: ${score} из ${questions.length}</h2>
+                <p style="color:#00b4ff;font-size:18px;font-weight:800;margin-bottom:22px;">Присвоенная квалификация: ${rank}</p>
+                <button class="btn-go" style="width:auto;padding:12px 26px;" onclick="showQuizPage(true)">Пройти новый вариант теста ↻</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const q = questions[step];
+        box.innerHTML = `
+          <div style="grid-column:1/-1;">
+            <div style="margin-bottom:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <button class="ui-btn" onclick="showHome('all')">← Вернуться на главную витрину</button>
+              <button class="ui-btn" onclick="showQuizPage(true)">↻ Новый набор вопросов</button>
+            </div>
+            <div class="quiz-card">
+              <div class="struct-badge">ВОПРОС ${step + 1} ИЗ ${questions.length} • ВЕРНЫХ ОТВЕТОВ: ${score}</div>
+              <h3 style="color:#ffffff;font-size:19.5px;margin:8px 0 16px;line-height:1.45;">${q.q}</h3>
+              ${q.img ? `<div style="height:185px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;background:radial-gradient(circle, rgba(0,180,255,0.12) 0%, transparent 70%);"><img src="${q.img}" style="max-height:175px;max-width:100%;object-fit:contain;" onerror="handleImgFallback(this)"></div>` : ''}
+              <div>${q.opts.map((o, idx) => `<button class="quiz-opt" data-idx="${idx}">${o}</button>`).join('')}</div>
+              <div id="q-next" style="margin-top:16px;display:none;"><button id="q-next-btn" class="btn-go" style="width:auto;padding:10px 24px;">Следующий вопрос →</button></div>
+            </div>
+          </div>
+        `;
+
+        const btns = box.querySelectorAll('.quiz-opt');
+        btns.forEach(b => b.onclick = () => {
+          const ch = Number(b.dataset.idx);
+          btns.forEach((el, i) => {
+            el.disabled = true;
+            if (i === q.ans) el.classList.add('correct');
+            else if (i === ch) el.classList.add('wrong');
+          });
+          if (ch === q.ans) score++;
+          document.getElementById('q-next').style.display = 'block';
+        });
+        document.getElementById('q-next-btn').onclick = () => { step++; renderStep(); };
+      }
+
+      renderStep();
+      window.scrollTo(0, 0);
+      if (!skipHistory) history.pushState({ view: 'quiz' }, '', '#quiz');
+    };
+  })();
+} catch (err) { console.error(err); }
