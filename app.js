@@ -1968,3 +1968,223 @@ renderHomeView('all');
     });
   }
 })();
+(function enableNewYearDecor() {
+  const nyCss = document.createElement('style');
+  nyCss.textContent = `
+    .ny-garland {
+      width: 100%;
+      height: 26px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      overflow: hidden;
+      pointer-events: none;
+      position: relative;
+      z-index: 44;
+      margin-top: -2px;
+      border-top: 1px solid rgba(0, 180, 255, 0.35);
+    }
+    .ny-bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+      margin-top: 4px;
+      position: relative;
+      animation: nyBlink 1.8s infinite alternate ease-in-out;
+    }
+    .ny-bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 4px;
+      height: 4px;
+      background: #1a2b40;
+    }
+    .ny-bulb:nth-child(4n+1) { background: #00b4ff; box-shadow: 0 0 12px #00b4ff, 0 0 22px #00b4ff; animation-delay: 0s; }
+    .ny-bulb:nth-child(4n+2) { background: #2ecc71; box-shadow: 0 0 12px #2ecc71, 0 0 22px #2ecc71; animation-delay: 0.45s; }
+    .ny-bulb:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 12px #facc15, 0 0 22px #facc15; animation-delay: 0.9s; }
+    .ny-bulb:nth-child(4n+4) { background: #f43f5e; box-shadow: 0 0 12px #f43f5e, 0 0 22px #f43f5e; animation-delay: 1.35s; }
+    @keyframes nyBlink {
+      0% { opacity: 0.35; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.12); }
+    }
+
+    #ny-snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .ny-tree-badge {
+      position: absolute;
+      right: 26px;
+      bottom: 18px;
+      width: 64px;
+      height: 78px;
+      pointer-events: none;
+      filter: drop-shadow(0 0 14px rgba(0, 180, 255, 0.65));
+      opacity: 0.92;
+    }
+
+    .ny-toggle-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 140;
+      background: rgba(6, 13, 24, 0.92);
+      border: 1px solid #00b4ff;
+      color: #00b4ff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(0, 180, 255, 0.3);
+      transition: 0.25s;
+    }
+    .ny-toggle-btn:hover {
+      background: #00b4ff;
+      color: #050910;
+    }
+
+    body.ny-off .ny-garland,
+    body.ny-off #ny-snow-canvas,
+    body.ny-off .ny-tree-badge {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(nyCss);
+
+  // 1. Неоновая гирлянда под бегущей строкой
+  const ticker = document.querySelector('.neon-ticker');
+  if (ticker) {
+    const track = ticker.querySelector('.ticker-track span');
+    if (track && !track.innerText.includes('НОВЫМ ГОДОМ')) {
+      track.innerText = '❄️ С НАСТУПАЮЩИМ НОВЫМ ГОДОМ! • ' + track.innerText + ' ❄️';
+    }
+    const garland = document.createElement('div');
+    garland.className = 'ny-garland';
+    const bulbCount = Math.max(18, Math.floor(window.innerWidth / 48));
+    garland.innerHTML = Array.from({ length: bulbCount }, () => '<div class="ny-bulb"></div>').join('');
+    ticker.insertAdjacentElement('afterend', garland);
+  }
+
+  // 2. Контурная неоновая ёлочка со звездой и шариками в углу баннера
+  const banner = document.querySelector('.home-banner');
+  if (banner) {
+    banner.style.position = 'relative';
+    banner.insertAdjacentHTML('beforeend', `
+      <svg class="ny-tree-badge" viewBox="0 0 64 78" fill="none" stroke="#00b4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="32,4 34.5,10 41,10.5 36,14.5 37.5,21 32,17.5 26.5,21 28,14.5 23,10.5 29.5,10" stroke="#facc15" fill="rgba(250,204,21,0.2)"/>
+        <path d="M32 18 L18 36 H26 L14 52 H24 L10 68 H54 L40 52 H50 L38 36 H46 Z" fill="rgba(0,180,255,0.08)"/>
+        <rect x="28" y="68" width="8" height="7" stroke="#38bdf8"/>
+        <circle cx="27" cy="31" r="2.2" fill="#f43f5e" stroke="none"/>
+        <circle cx="37" cy="44" r="2.2" fill="#facc15" stroke="none"/>
+        <circle cx="23" cy="59" r="2.2" fill="#2ecc71" stroke="none"/>
+        <circle cx="41" cy="61" r="2.2" fill="#00b4ff" stroke="none"/>
+      </svg>
+    `);
+  }
+
+  // 3. Падающие резные снежинки + мелкий снег на Canvas
+  const canvas = document.createElement('canvas');
+  canvas.id = 'ny-snow-canvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  let w = canvas.width = window.innerWidth;
+  let h = canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  });
+
+  const glyphs = ['❄', '❅', '❆'];
+  const bigFlakes = Array.from({ length: 38 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    size: Math.random() * 14 + 11,
+    speed: Math.random() * 0.9 + 0.45,
+    sway: Math.random() * Math.PI * 2,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.025,
+    glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+    alpha: Math.random() * 0.45 + 0.4
+  }));
+
+  const smallDots = Array.from({ length: 45 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: Math.random() * 2 + 0.9,
+    d: Math.random() * 0.7 + 0.3,
+    sway: Math.random() * Math.PI * 2
+  }));
+
+  function drawSnow() {
+    const modal = document.getElementById('viewer-modal');
+    const is3dOpen = modal && modal.style.display === 'block';
+    ctx.clearRect(0, 0, w, h);
+
+    if (!document.body.classList.contains('ny-off') && !is3dOpen) {
+      // Мелкие снежинки-точки
+      ctx.fillStyle = 'rgba(215, 240, 255, 0.65)';
+      ctx.beginPath();
+      smallDots.forEach(f => {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      });
+      ctx.fill();
+
+      smallDots.forEach(f => {
+        f.y += f.d;
+        f.sway += 0.014;
+        f.x += Math.sin(f.sway) * 0.4;
+        if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
+      });
+
+      // Крупные резные кружащиеся снежинки ❄ ❅ ❆
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      bigFlakes.forEach(f => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.font = `${f.size}px "Segoe UI Symbol", Arial, sans-serif`;
+        ctx.fillStyle = `rgba(180, 232, 255, ${f.alpha})`;
+        ctx.shadowColor = 'rgba(0, 180, 255, 0.7)';
+        ctx.shadowBlur = 8;
+        ctx.fillText(f.glyph, 0, 0);
+        ctx.restore();
+
+        f.y += f.speed;
+        f.sway += 0.016;
+        f.x += Math.sin(f.sway) * 0.75;
+        f.rot += f.rotSpeed;
+
+        if (f.y > h + 20) { f.y = -20; f.x = Math.random() * w; }
+        if (f.x > w + 20) f.x = -20;
+        if (f.x < -20) f.x = w + 20;
+      });
+    }
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+
+  // 4. Кнопка переключения новогоднего режима
+  const btn = document.createElement('button');
+  btn.className = 'ny-toggle-btn';
+  btn.innerText = '❄️ Новый год: ВКЛ';
+  btn.onclick = () => {
+    const off = document.body.classList.toggle('ny-off');
+    btn.innerText = off ? '❄️ Новый год: ВЫКЛ' : '❄️ Новый год: ВКЛ';
+  };
+  document.body.appendChild(btn);
+})();
