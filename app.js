@@ -6368,3 +6368,66 @@ renderHomeView('all');
     };
   })();
 } catch (e) {}
+;try {
+  (function fixDirectMp3Player() {
+    document.querySelectorAll('#ny-simple-music-btn, #ny-simple-player').forEach(el => el.remove());
+
+    const baseDir = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '/');
+    const mp3Url = baseDir + 'ny-music.mp3';
+
+    const audio = new Audio();
+    audio.id = 'ny-simple-player';
+    audio.src = mp3Url;
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 1.0;
+
+    const btn = document.createElement('button');
+    btn.id = 'ny-simple-music-btn';
+    btn.type = 'button';
+    btn.textContent = '🎵 Музыка: ВКЛ';
+    btn.style.cssText = [
+      'position: fixed',
+      'right: 18px',
+      'bottom: 62px',
+      'z-index: 9999',
+      'background: rgba(6, 13, 24, 0.96)',
+      'border: 1px solid #2ecc71',
+      'color: #2ecc71',
+      'font-size: 12px',
+      'font-weight: 800',
+      'padding: 8px 14px',
+      'cursor: pointer',
+      'clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)',
+      'box-shadow: 0 0 18px rgba(46, 204, 113, 0.4)'
+    ].join(';');
+    document.body.appendChild(btn);
+
+    audio.addEventListener('error', () => {
+      if (!audio.src.endsWith('./ny-music.mp3')) {
+        audio.src = './ny-music.mp3';
+      } else {
+        btn.textContent = '⚠️ Файл ny-music.mp3 не найден';
+        btn.style.borderColor = '#f43f5e';
+        btn.style.color = '#f43f5e';
+      }
+    });
+
+    btn.addEventListener('click', () => {
+      if (audio.paused) {
+        audio.play().then(() => {
+          btn.textContent = '⏸️ Музыка: ПАУЗА';
+          btn.style.background = '#2ecc71';
+          btn.style.color = '#050910';
+        }).catch((err) => {
+          btn.textContent = '⚠️ Ошибка: ' + err.name;
+        });
+      } else {
+        audio.pause();
+        btn.textContent = '🎵 Музыка: ВКЛ';
+        btn.style.background = 'rgba(6, 13, 24, 0.96)';
+        btn.style.color = '#2ecc71';
+      }
+    });
+  })();
+} catch (e) {}
