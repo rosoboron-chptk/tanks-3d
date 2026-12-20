@@ -3520,3 +3520,250 @@ renderHomeView('all');
     if (!skipHistory) history.pushState({ view: 'quiz' }, '', '#quiz');
   };
 })();
+(function initRedSquareConvoyAndBell() {
+  const rsCss = document.createElement('style');
+  rsCss.textContent = `
+    /* 1. Полярное сияние в верхней части страницы */
+    .aurora-sky {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 260px;
+      pointer-events: none; z-index: 1; opacity: 0.55;
+      background:
+        radial-gradient(ellipse 60% 45% at 25% 15%, rgba(46, 204, 113, 0.32), transparent 70%),
+        radial-gradient(ellipse 55% 50% at 75% 10%, rgba(0, 180, 255, 0.35), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 50% 25%, rgba(168, 85, 247, 0.25), transparent 70%);
+      animation: auroraWave 11s ease-in-out infinite alternate;
+    }
+    @keyframes auroraWave {
+      0% { transform: translateX(-4%) scaleY(0.92); filter: hue-rotate(0deg); }
+      50% { transform: translateX(3%) scaleY(1.08); filter: hue-rotate(18deg); }
+      100% { transform: translateX(-2%) scaleY(0.96); filter: hue-rotate(-14deg); }
+    }
+
+    /* 2. Неоновый силуэт Красной площади в главном баннере */
+    .red-square-bg {
+      position: absolute; right: 0; bottom: 0; width: 460px; max-width: 75%;
+      height: 155px; pointer-events: none; opacity: 0.42; z-index: 1;
+      filter: drop-shadow(0 0 12px rgba(0, 180, 255, 0.55));
+    }
+    .home-banner > *:not(.red-square-bg):not(.ny-tree-badge):not(.ny-baubles-wrap) {
+      position: relative; z-index: 3;
+    }
+
+    /* 3. Новогодний танковый конвой по нижней кромке экрана */
+    .ny-tank-convoy {
+      position: fixed; bottom: 52px; left: -240px; width: 210px; height: 68px;
+      pointer-events: none; z-index: 135;
+      filter: drop-shadow(0 0 12px rgba(0, 180, 255, 0.8));
+      animation: convoyDrive 36s linear infinite;
+    }
+    @keyframes convoyDrive {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(calc(100vw + 280px)); }
+      100% { transform: translateX(calc(100vw + 280px)); }
+    }
+
+    /* 4. Кнопка праздничного колокольчика */
+    .ny-bell-btn {
+      position: fixed; right: 315px; bottom: 18px; z-index: 140;
+      background: rgba(6, 13, 24, 0.92); border: 1px solid #2ecc71;
+      color: #2ecc71; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.6px; padding: 8px 14px; cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(46, 204, 113, 0.35); transition: 0.25s;
+    }
+    .ny-bell-btn:hover, .ny-bell-btn.ringing {
+      background: #2ecc71; color: #050910;
+      animation: bellShake 0.4s ease-in-out infinite alternate;
+    }
+    @keyframes bellShake {
+      0% { transform: rotate(-6deg); }
+      100% { transform: rotate(6deg); }
+    }
+
+    /* 5. Компактный радиоэфир ОП-16 */
+    .tac-radio-bar {
+      margin-top: 14px; padding: 8px 14px;
+      background: rgba(4, 10, 18, 0.88); border: 1px solid rgba(0, 180, 255, 0.35);
+      border-left: 3px solid #2ecc71; font-family: monospace; font-size: 12.5px;
+      color: #8ce99a; display: flex; align-items: center; gap: 10px;
+      max-width: 680px;
+    }
+    .tac-radio-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #2ecc71;
+      box-shadow: 0 0 10px #2ecc71; animation: nyBlink 1s infinite alternate;
+    }
+
+    body.ny-off .aurora-sky,
+    body.ny-off .red-square-bg,
+    body.ny-off .ny-tank-convoy,
+    body.ny-off .ny-bell-btn {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(rsCss);
+
+  // 1. Северное сияние
+  if (!document.querySelector('.aurora-sky')) {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="aurora-sky"></div>');
+  }
+
+  // 2. Неоновый силуэт Красной площади и Спасской башни в главном баннере + Радиоэфир ОП-16
+  const banner = document.querySelector('.home-banner');
+  if (banner) {
+    if (!banner.querySelector('.red-square-bg')) {
+      banner.insertAdjacentHTML('beforeend', `
+        <svg class="red-square-bg" viewBox="0 0 460 155" fill="none" stroke="#00b4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Зубцы Кремлёвской стены -->
+          <path d="M0 148 H155 V122 H165 V130 H175 V122 H185 V130 H195 V122 H205 V148 H265 V122 H275 V130 H285 V122 H295 V130 H305 V122 H315 V148 H460"/>
+          <!-- Спасская башня -->
+          <rect x="210" y="72" width="50" height="76" fill="rgba(0,180,255,0.06)"/>
+          <rect x="216" y="48" width="38" height="24"/>
+          <!-- Куранты -->
+          <circle cx="235" cy="60" r="9" stroke="#facc15" fill="rgba(250,204,21,0.12)"/>
+          <line x1="235" y1="60" x2="235" y2="54" stroke="#facc15"/>
+          <line x1="235" y1="60" x2="240" y2="60" stroke="#facc15"/>
+          <!-- Шатёр башни и рубиновая звезда -->
+          <polygon points="218,48 235,14 252,48" fill="rgba(0,180,255,0.1)"/>
+          <line x1="235" y1="14" x2="235" y2="6" stroke="#f43f5e"/>
+          <polygon points="235,1 236.8,5 241,5.3 237.8,8 238.8,12 235,9.8 231.2,12 232.2,8 229,5.3 233.2,5" fill="#f43f5e" stroke="#f43f5e"/>
+          <!-- Купола Собора Василия Блаженного справа -->
+          <path d="M350 148 V112 C350 96 374 96 374 112 V148"/>
+          <path d="M352 104 Q362 84 372 104" stroke="#facc15"/>
+          <path d="M385 148 V100 C385 80 417 80 417 100 V148"/>
+          <path d="M387 92 Q401 66 415 92" stroke="#2ecc71"/>
+        </svg>
+      `);
+    }
+
+    if (!document.getElementById('tac-radio-feed')) {
+      banner.insertAdjacentHTML('beforeend', `
+        <div id="tac-radio-feed" class="tac-radio-bar">
+          <span class="tac-radio-dot"></span>
+          <span id="tac-radio-msg">[ЭФИР ОП-16]: Расчёт С-400 «Триумф» на боевом дежурстве. Небо чистое!</span>
+        </div>
+      `);
+
+      const radioMessages = [
+        '[ЭФИР ОП-16]: Автопоезд Урал-4420 с тралом ЧМЗАП-9990 прибыл на погрузку ОБТ Т-90М.',
+        '[БОРТ-52 • КА-52]: Воздушная разведка завершена, передаю координаты целей в штаб.',
+        '[РАСЧЁТ С-400]: Сектор ПВО под контролем, сопровождаем новогодний борт Деда Мороза!',
+        '[ЭКИПАЖ Т-80БВМ]: ГТД-1250 запущен при -42°C, выходим на рубеж открытия огня.',
+        '[ФЛАГМАН ВМФ]: ТАРКР «Пётр Великий» держит курс в Баренцевом море. С наступающим 2027 годом!'
+      ];
+      let rIdx = 0;
+      setInterval(() => {
+        const el = document.getElementById('tac-radio-msg');
+        if (!el) return;
+        rIdx = (rIdx + 1) % radioMessages.length;
+        el.innerText = radioMessages[rIdx];
+      }, 5500);
+    }
+  }
+
+  // 3. Новогодний танковый конвой с ёлкой на башне
+  if (!document.querySelector('.ny-tank-convoy')) {
+    document.body.insertAdjacentHTML('beforeend', `
+      <svg class="ny-tank-convoy" viewBox="0 0 210 68" fill="none" stroke="#00b4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Гусеницы -->
+        <rect x="18" y="46" width="118" height="16" rx="8" fill="rgba(0,180,255,0.1)"/>
+        <circle cx="28" cy="54" r="4"/><circle cx="46" cy="54" r="4"/><circle cx="64" cy="54" r="4"/>
+        <circle cx="82" cy="54" r="4"/><circle cx="100" cy="54" r="4"/><circle cx="122" cy="54" r="4"/>
+        <!-- Корпус и башня -->
+        <path d="M14 46 L26 34 H128 L142 46 Z" fill="rgba(0,180,255,0.14)"/>
+        <path d="M44 34 L52 22 H102 L114 30 L108 34 Z" fill="rgba(0,180,255,0.18)"/>
+        <!-- Пушка с новогодним огоньком на дуле -->
+        <line x1="112" y1="27" x2="188" y2="25" stroke-width="2.4"/>
+        <circle cx="191" cy="25" r="3.5" fill="#facc15" stroke="none"/>
+        <!-- Новогодняя ёлочка на башне танка -->
+        <polygon points="72,4 62,15 67,15 59,22 85,22 77,15 82,15" stroke="#2ecc71" fill="rgba(46,204,113,0.28)"/>
+        <circle cx="72" cy="3" r="2.2" fill="#f43f5e" stroke="none"/>
+      </svg>
+    `);
+  }
+
+  // 4. Колокольчик с аркадной/праздничной мелодией в стиле лобби Fortnite
+  let bellPlaying = false;
+  let bellTimer = null;
+
+  function playLobbyHolidayMelody(btnEl) {
+    if (bellPlaying) {
+      bellPlaying = false;
+      clearTimeout(bellTimer);
+      btnEl.classList.remove('ringing');
+      btnEl.innerText = '🔔 Мелодия';
+      return;
+    }
+
+    bellPlaying = true;
+    btnEl.classList.add('ringing');
+    btnEl.innerText = '🔔 Играет... (Стоп)';
+    if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+
+    // Бодрая синтезаторная аркадная мелодия (Jingle Bells + ритмичный бас)
+    const melody = [
+      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+      [659.25, 0.22], [783.99, 0.22], [523.25, 0.30], [587.33, 0.16], [659.25, 0.65],
+      [698.46, 0.22], [698.46, 0.22], [698.46, 0.30], [698.46, 0.16],
+      [698.46, 0.22], [659.25, 0.22], [659.25, 0.22], [659.25, 0.22],
+      [659.25, 0.22], [587.33, 0.22], [587.33, 0.22], [659.25, 0.22], [587.33, 0.42], [783.99, 0.48]
+    ];
+
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      let t = ctx.currentTime + 0.05;
+      melody.forEach(([freq, dur], i) => {
+        const osc = ctx.createOscillator();
+        const bass = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        bass.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        bass.frequency.setValueAtTime(i % 2 === 0 ? 130.81 : 196.0, t);
+
+        gain.gain.setValueAtTime(0.11, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.95);
+
+        osc.connect(gain);
+        bass.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t); osc.stop(t + dur);
+        bass.start(t); bass.stop(t + dur * 0.7);
+        t += dur + 0.03;
+      });
+
+      const totalMs = (t - ctx.currentTime) * 1000;
+      bellTimer = setTimeout(() => {
+        bellPlaying = false;
+        btnEl.classList.remove('ringing');
+        btnEl.innerText = '🔔 Мелодия';
+      }, totalMs);
+    } catch (e) {
+      bellPlaying = false;
+      btnEl.classList.remove('ringing');
+    }
+  }
+
+  const bellBtn = document.createElement('button');
+  bellBtn.className = 'ny-bell-btn';
+  bellBtn.innerText = '🔔 Мелодия';
+  bellBtn.onclick = () => playLobbyHolidayMelody(bellBtn);
+  document.body.appendChild(bellBtn);
+})();
+(function fixSoundAndCalculatorScroll() {
+  // 1. Убираем кнопку звука и озвучку кликов
+  const sndBtn = document.getElementById('btn-hud-sound');
+  if (sndBtn) sndBtn.remove();
+  window.playTacSound = function() {};
+
+  // 2. Убираем прыжок вверх при нажатии на + и − в калькуляторе логистики
+  const origChangeQty = window.changeLogQty;
+  if (typeof origChangeQty === 'function') {
+    window.changeLogQty = function(id, delta) {
+      const savedY = window.scrollY;
+      origChangeQty(id, delta);
+      window.scrollTo(0, savedY);
+    };
+  }
+})();
