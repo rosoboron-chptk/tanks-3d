@@ -2188,3 +2188,204 @@ renderHomeView('all');
   };
   document.body.appendChild(btn);
 })();
+(function addHolidaySaluteAndSearch() {
+  const extraFxCss = document.createElement('style');
+  extraFxCss.textContent = `
+    .brand { position: relative !important; }
+    .ny-santa-hat {
+      position: absolute;
+      top: -13px;
+      left: -11px;
+      width: 28px;
+      height: 24px;
+      pointer-events: none;
+      transform: rotate(-18deg);
+      filter: drop-shadow(0 2px 6px rgba(244, 63, 94, 0.75));
+    }
+    body.ny-off .ny-santa-hat,
+    body.ny-off #ny-fireworks-canvas,
+    body.ny-off .ny-salute-btn {
+      display: none !important;
+    }
+    .ny-salute-btn {
+      position: fixed;
+      right: 175px;
+      bottom: 18px;
+      z-index: 140;
+      background: rgba(6, 13, 24, 0.92);
+      border: 1px solid #facc15;
+      color: #facc15;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+      transition: 0.25s;
+    }
+    .ny-salute-btn:hover {
+      background: #facc15;
+      color: #050910;
+    }
+    #ny-fireworks-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 95;
+    }
+    .quick-search-bar {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(6, 13, 24, 0.95);
+      border: 1px solid #00b4ff;
+      border-left: 4px solid #00b4ff;
+      color: #ffffff;
+      font-size: 14px;
+      padding: 11px 16px;
+      outline: none;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(0, 180, 255, 0.2);
+    }
+    .quick-search-bar::placeholder { color: #7fa3c7; }
+    .quick-search-bar:focus { box-shadow: 0 0 25px rgba(0, 180, 255, 0.5); }
+  `;
+  document.head.appendChild(extraFxCss);
+
+  // 1. Новогодний колпак на логотипе ЧПТК
+  const brand = document.querySelector('.brand');
+  if (brand && !brand.querySelector('.ny-santa-hat')) {
+    brand.insertAdjacentHTML('afterbegin', `
+      <svg class="ny-santa-hat" viewBox="0 0 36 30" fill="none">
+        <path d="M5 22 C8 9, 20 3, 30 9 C26 14, 23 18, 24 22 Z" fill="#f43f5e"/>
+        <rect x="3" y="20" width="23" height="5" rx="2.5" fill="#ffffff"/>
+        <circle cx="31" cy="10" r="3.5" fill="#ffffff"/>
+      </svg>
+    `);
+  }
+
+  // 2. Праздничный салют на Canvas
+  const fwCanvas = document.createElement('canvas');
+  fwCanvas.id = 'ny-fireworks-canvas';
+  document.body.appendChild(fwCanvas);
+  const fctx = fwCanvas.getContext('2d');
+  let fwW = fwCanvas.width = window.innerWidth;
+  let fwH = fwCanvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    fwW = fwCanvas.width = window.innerWidth;
+    fwH = fwCanvas.height = window.innerHeight;
+  });
+
+  const particles = [];
+  const colors = ['#00b4ff', '#facc15', '#2ecc71', '#f43f5e', '#a855f7', '#ffffff'];
+
+  window.launchHolidaySalute = function(bursts = 5) {
+    for (let b = 0; b < bursts; b++) {
+      setTimeout(() => {
+        const cx = fwW * (0.2 + Math.random() * 0.6);
+        const cy = fwH * (0.15 + Math.random() * 0.35);
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 42; i++) {
+          const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.15;
+          const speed = 2.2 + Math.random() * 4.2;
+          particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            color: col,
+            size: 2.2 + Math.random() * 1.8
+          });
+        }
+      }, b * 280);
+    }
+  };
+
+  function animateFireworks() {
+    fctx.clearRect(0, 0, fwW, fwH);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      p.vx *= 0.98;
+      p.alpha -= 0.016;
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      fctx.save();
+      fctx.globalAlpha = p.alpha;
+      fctx.fillStyle = p.color;
+      fctx.shadowColor = p.color;
+      fctx.shadowBlur = 10;
+      fctx.beginPath();
+      fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.restore();
+    }
+    requestAnimationFrame(animateFireworks);
+  }
+  animateFireworks();
+
+  const saluteBtn = document.createElement('button');
+  saluteBtn.className = 'ny-salute-btn';
+  saluteBtn.innerText = '🎆 Залп салюта';
+  saluteBtn.onclick = () => window.launchHolidaySalute(6);
+  document.body.appendChild(saluteBtn);
+
+  // 3. Мгновенный поиск по всем 55 образцам на главной витрине
+  const origRenderHome = window.showHome;
+  window.showHome = function(filter = 'all', skipHistory = false) {
+    origRenderHome(filter, skipHistory);
+    if (filter === 'all') {
+      const box = document.getElementById('catalog-container');
+      const grid = box ? box.querySelector('.roe-prod-grid') : null;
+      if (grid && !document.getElementById('global-tech-search')) {
+        grid.insertAdjacentHTML('beforebegin', `
+          <div style="margin: 14px 0 18px;">
+            <input id="global-tech-search" class="quick-search-bar" type="text" placeholder="🔍 Быстрый поиск техники по названию (например: Т-90М, С-400, Ка-52, АК-103, Урал)...">
+            <div id="search-results-grid" style="display:none; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin-top: 20px;"></div>
+          </div>
+        `);
+
+        const input = document.getElementById('global-tech-search');
+        const resGrid = document.getElementById('search-results-grid');
+        input.addEventListener('input', () => {
+          const q = input.value.trim().toLowerCase();
+          if (!q) {
+            resGrid.style.display = 'none';
+            resGrid.innerHTML = '';
+            grid.style.display = 'grid';
+            return;
+          }
+          grid.style.display = 'none';
+          resGrid.style.display = 'grid';
+          const found = (typeof items !== 'undefined' ? items : []).filter(
+            x => x.name.toLowerCase().includes(q) || x.short.toLowerCase().includes(q) || x.tag.toLowerCase().includes(q)
+          );
+          if (found.length === 0) {
+            resGrid.innerHTML = `<div style="grid-column: 1/-1; color:#8fb3d9; padding:16px;">По запросу «${input.value}» ничего не найдено.</div>`;
+          } else {
+            resGrid.innerHTML = found.map(d => `
+              <div class="tank-card" onclick="openTank('${d.id}')">
+                <div class="tank-card-img">
+                  <span class="tank-card-tag">${d.tag}</span>
+                  <img src="${d.hero}" alt="${d.name}" onerror="handleImgFallback(this)">
+                </div>
+                <div class="tank-card-body"><div><h2>${d.name}</h2><p>${d.short}</p></div><div class="btn-go">Перейти к образцу и 3D →</div></div>
+              </div>
+            `).join('');
+          }
+        });
+      }
+    }
+  };
+
+  if (document.getElementById('home-page') && document.getElementById('home-page').style.display !== 'none' && !location.hash.startsWith('#cat-') && location.hash !== '#structure') {
+    window.showHome('all', true);
+  }
+})();
