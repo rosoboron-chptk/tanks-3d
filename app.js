@@ -1950,3 +1950,11 @@ renderHomeView('all');
     window.showStructurePage(true);
   }
 })();
+(function fixAk103ModelPath() {
+  if (typeof items !== 'undefined') {
+    const ak = items.find(x => x.id === 'ak103');
+    if (ak) {
+      ak.model = CDN_ROOT + 'ak_103.glb';
+    }
+  }
+})();
