@@ -6244,3 +6244,60 @@ renderHomeView('all');
     };
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function addCleanMusicButton() {
+    document.querySelectorAll('#ny-simple-music-btn, #ny-simple-player').forEach(el => el.remove());
+
+    const player = document.createElement('video');
+    player.id = 'ny-simple-player';
+    player.loop = true;
+    player.volume = 1.0;
+    player.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;';
+    document.body.appendChild(player);
+
+    const btn = document.createElement('button');
+    btn.id = 'ny-simple-music-btn';
+    btn.innerText = '🎵 Музыка: ВКЛ';
+    btn.style.cssText = `
+      position: fixed; right: 315px; bottom: 18px; z-index: 145;
+      background: rgba(6, 13, 24, 0.94); border: 1px solid #2ecc71;
+      color: #2ecc71; font-size: 12px; font-weight: 800; padding: 8px 14px;
+      cursor: pointer; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      box-shadow: 0 0 18px rgba(46, 204, 113, 0.35);
+    `;
+    document.body.appendChild(btn);
+
+    const sources = [
+      'https://github.io',
+      'https://github.io'
+    ];
+    let idx = 0;
+
+    player.onerror = () => {
+      idx++;
+      if (idx < sources.length) {
+        player.src = sources[idx];
+        player.play().catch(() => {});
+      } else {
+        btn.innerText = '🎵 Файл ny-music не найден';
+      }
+    };
+
+    btn.onclick = () => {
+      if (player.paused) {
+        idx = 0;
+        player.src = sources[0];
+        player.play().then(() => {
+          btn.innerText = '⏸️ Музыка: ПАУЗА';
+          btn.style.background = '#2ecc71';
+          btn.style.color = '#050910';
+        }).catch(() => player.onerror());
+      } else {
+        player.pause();
+        btn.innerText = '🎵 Музыка: ВКЛ';
+        btn.style.background = 'rgba(6, 13, 24, 0.94)';
+        btn.style.color = '#2ecc71';
+      }
+    };
+  })();
+} catch (e) {}
