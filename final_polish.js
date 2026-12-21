@@ -1596,3 +1596,120 @@
     }, true);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function fixMarshalAndGeneralArmyEpaulettes() {
+    function renderExactPogonSVG(type, isNavy = false) {
+      const bg = isNavy ? '#08111e' : '#1b2b1e';
+      const border = isNavy ? '#facc15' : '#c0392b';
+      const gold = '#facc15';
+
+      const star = (cx, cy, r = 5.5, redEdge = false) =>
+        `<polygon points="${cx},${cy - r} ${cx + r * 0.3},${cy - r * 0.3} ${cx + r},${cy - r * 0.25} ${cx + r * 0.45},${cy + r * 0.2} ${cx + r * 0.65},${cy + r * 0.9} ${cx},${cy + r * 0.48} ${cx - r * 0.65},${cy + r * 0.9} ${cx - r * 0.45},${cy + r * 0.2} ${cx - r},${cy - r * 0.25} ${cx - r * 0.3},${cy - r * 0.3}" fill="${gold}" stroke="${redEdge ? '#dc2626' : '#78350f'}" stroke-width="${redEdge ? '1.1' : '0.6'}"/>`;
+
+      let inner = '';
+      if (type === 'private') inner = '';
+      else if (type === 'efr') inner = `<rect x="7" y="45" width="30" height="5" fill="${gold}"/>`;
+      else if (type === 'ml_serg') inner = `<rect x="7" y="39" width="30" height="4.5" fill="${gold}"/><rect x="7" y="48" width="30" height="4.5" fill="${gold}"/>`;
+      else if (type === 'serg') inner = `<rect x="7" y="35" width="30" height="4" fill="${gold}"/><rect x="7" y="43" width="30" height="4" fill="${gold}"/><rect x="7" y="51" width="30" height="4" fill="${gold}"/>`;
+      else if (type === 'st_serg') inner = `<rect x="7" y="42" width="30" height="11" fill="${gold}"/>`;
+      else if (type === 'starshina') inner = `<rect x="16" y="18" width="12" height="70" fill="${gold}"/>`;
+      else if (type === 'prap') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="1.5" stroke-dasharray="3,2"/>${star(22, 38, 4.5)}${star(22, 62, 4.5)}`;
+      else if (type === 'st_prap') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="1.5" stroke-dasharray="3,2"/>${star(22, 28, 4.5)}${star(22, 48, 4.5)}${star(22, 68, 4.5)}`;
+      else if (type === 'ml_lt') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="2.2"/>${star(22, 54, 5)}`;
+      else if (type === 'lt') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="2.2"/>${star(14, 58, 4.8)}${star(30, 58, 4.8)}`;
+      else if (type === 'st_lt') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="2.2"/>${star(14, 62, 4.8)}${star(30, 62, 4.8)}${star(22, 42, 4.8)}`;
+      else if (type === 'cap') inner = `<line x1="22" y1="16" x2="22" y2="88" stroke="${border}" stroke-width="2.2"/>${star(14, 64, 4.8)}${star(30, 64, 4.8)}${star(22, 46, 4.8)}${star(22, 28, 4.8)}`;
+      else if (type === 'maj') inner = `<line x1="16" y1="16" x2="16" y2="88" stroke="${border}" stroke-width="2"/><line x1="28" y1="16" x2="28" y2="88" stroke="${border}" stroke-width="2"/>${star(22, 54, 6.5)}`;
+      else if (type === 'podpol') inner = `<line x1="16" y1="16" x2="16" y2="88" stroke="${border}" stroke-width="2"/><line x1="28" y1="16" x2="28" y2="88" stroke="${border}" stroke-width="2"/>${star(14, 58, 6)}${star(30, 58, 6)}`;
+      else if (type === 'polk') inner = `<line x1="16" y1="16" x2="16" y2="88" stroke="${border}" stroke-width="2"/><line x1="28" y1="16" x2="28" y2="88" stroke="${border}" stroke-width="2"/>${star(14, 62, 6)}${star(30, 62, 6)}${star(22, 40, 6)}`;
+      else if (type === 'gen_maj') inner = `${star(22, 54, 7.5, true)}`;
+      else if (type === 'gen_lt') inner = `${star(22, 38, 7.5, true)}${star(22, 64, 7.5, true)}`;
+      else if (type === 'gen_polk') inner = `${star(22, 28, 7.2, true)}${star(22, 50, 7.2, true)}${star(22, 72, 7.2, true)}`;
+      else if (type === 'gen_arm') {
+        if (!isNavy) {
+          // Генерал армии (как на образце): вверху малая звезда в лавровом венке, внизу большая звезда
+          inner = `
+            <path d="M15,25 C12,30 13,37 20,40 M29,25 C32,30 31,37 24,40" fill="none" stroke="${gold}" stroke-width="1.8" stroke-linecap="round"/>
+            ${star(22, 32, 4.5, true)}
+            ${star(22, 66, 10.5, true)}
+          `;
+        } else {
+          // Адмирал флота: большая звезда в обрамлении лаврового венка с якорем
+          inner = `
+            <path d="M12,44 C8,52 10,64 19,69 M32,44 C36,52 34,64 25,69" fill="none" stroke="${gold}" stroke-width="2" stroke-linecap="round"/>
+            ${star(22, 56, 9.5, false)}
+            <path d="M22,50 V61 M18,53 H26 M17,58 C18,62 26,62 27,58" fill="none" stroke="#08111e" stroke-width="1.5" stroke-linecap="round"/>
+          `;
+        }
+      } else if (type === 'marshal') {
+        // Маршал РФ (как на образце): вверху двуглавый орёл (Герб РФ), внизу большая звезда 40 мм с сиянием
+        inner = `
+          <g fill="${gold}" stroke="${gold}" stroke-width="0.9">
+            <path d="M13,31 Q16,24 22,28 Q28,24 31,31 Q29,37 22,35 Q15,37 13,31 Z"/>
+            <circle cx="19.5" cy="24.5" r="1.4"/>
+            <circle cx="24.5" cy="24.5" r="1.4"/>
+            <line x1="22" y1="20.5" x2="22" y2="25"/>
+            <rect x="20.2" y="29" width="3.6" height="4.2" fill="#dc2626" stroke="none"/>
+          </g>
+          <polygon points="22,51 25,60 34,60 27,66 30,75 22,69 14,75 17,66 10,60 19,60" fill="rgba(255,255,255,0.28)" transform="rotate(36 22 64)"/>
+          ${star(22, 64, 11.2, true)}
+        `;
+      }
+
+      return `<svg class="pogon-svg" viewBox="0 0 44 96"><polygon points="10,6 34,6 38,20 38,90 6,90 6,20" fill="${bg}" stroke="${border}" stroke-width="2"/><circle cx="22" cy="13" r="3" fill="${gold}"/>${inner}</svg>`;
+    }
+
+    if (window.structureTabs && window.structureTabs.ranks) {
+      window.structureTabs.ranks = function(stage) {
+        const ranksData = [
+          ['Солдаты и матросы', 'Рядовой', 'Матрос', 'private'],
+          ['Солдаты и матросы', 'Ефрейтор', 'Старший матрос', 'efr'],
+          ['Сержанты и старшины', 'Младший сержант', 'Старшина 2-й статьи', 'ml_serg'],
+          ['Сержанты и старшины', 'Сержант', 'Старшина 1-й статьи', 'serg'],
+          ['Сержанты и старшины', 'Старший сержант', 'Главный старшина', 'st_serg'],
+          ['Сержанты и старшины', 'Старшина', 'Главный корабельный старшина', 'starshina'],
+          ['Прапорщики и мичманы', 'Прапорщик', 'Мичман', 'prap'],
+          ['Прапорщики и мичманы', 'Старший прапорщик', 'Старший мичман', 'st_prap'],
+          ['Младшие офицеры', 'Младший лейтенант', 'Младший лейтенант', 'ml_lt'],
+          ['Младшие офицеры', 'Лейтенант', 'Лейтенант', 'lt'],
+          ['Младшие офицеры', 'Старший лейтенант', 'Старший лейтенант', 'st_lt'],
+          ['Младшие офицеры', 'Капитан', 'Капитан-лейтенант', 'cap'],
+          ['Старшие офицеры', 'Майор', 'Капитан 3-го ранга', 'maj'],
+          ['Старшие офицеры', 'Подполковник', 'Капитан 2-го ранга', 'podpol'],
+          ['Старшие офицеры', 'Полковник', 'Капитан 1-го ранга', 'polk'],
+          ['Высшие офицеры', 'Генерал-майор', 'Контр-адмирал', 'gen_maj'],
+          ['Высшие офицеры', 'Генерал-лейтенант', 'Вице-адмирал', 'gen_lt'],
+          ['Высшие офицеры', 'Генерал-полковник', 'Адмирал', 'gen_polk'],
+          ['Высшие офицеры', 'Генерал армии', 'Адмирал флота', 'gen_arm'],
+          ['Высшее звание РФ', 'Маршал Российской Федерации', '—', 'marshal']
+        ];
+
+        stage.innerHTML = `
+          <div class="tass-wrap">
+            <p style="color:#a8c4e0; font-size:14px; margin:0 0 16px;">Актуальные уставные войсковые и корабельные воинские звания Вооружённых Сил РФ.</p>
+            <div style="overflow-x:auto;">
+              <table class="specs-table" style="width:100%; font-size:13.5px; text-align:center;">
+                <tr style="background:#0d1f36; color:#facc15;">
+                  <th>Состав военнослужащих</th>
+                  <th>Войсковой погон</th>
+                  <th>Войсковое звание</th>
+                  <th>Корабельный погон</th>
+                  <th>Корабельное звание</th>
+                </tr>
+                ${ranksData.map(([group, armyName, navyName, code]) => `
+                  <tr>
+                    <td style="color:#8fb3d9; font-weight:700;">${group}</td>
+                    <td style="padding:8px;">${renderExactPogonSVG(code, false)}</td>
+                    <td><b style="color:#ffffff; font-size:14.5px;">${armyName}</b></td>
+                    <td style="padding:8px;">${navyName === '—' ? '—' : renderExactPogonSVG(code, true)}</td>
+                    <td><b style="color:#38bdf8; font-size:14.5px;">${navyName}</b></td>
+                  </tr>
+                `).join('')}
+              </table>
+            </div>
+          </div>
+        `;
+      };
+    }
+  })();
+} catch (err) { console.error(err); }
