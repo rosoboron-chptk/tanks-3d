@@ -931,3 +931,330 @@
     });
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function fixQuizMatchAndAddGreenTracerLevels() {
+    // 1. ИСПРАВЛЕНИЕ ТАКТИЧЕСКОЙ СПРАВКИ (СТРОГО ПО ПРАВИЛЬНОМУ ОТВЕТУ)
+    const exactKnowledge = [
+      [/тмс-65у/i, 'ТМС-65У — тепловая машина специальной обработки войск РХБ защиты с турбореактивным двигателем ВК-1, применяемая для быстрой дегазации техники и постановки маскирующих дымовых завес.'],
+      [/солнцепёк|тосочка/i, 'Тяжёлые огнемётные системы (ТОС-1А «Солнцепёк» — 24 направляющие, ТОС-2 «Тосочка» на колёсном шасси Урал) состоят на вооружении войск РХБ защиты и применяют термобарические снаряды.'],
+      [/рхм-6/i, 'РХМ-6 — разведывательная химическая машина на базе БТР-80 для автоматического контроля радиационной и химической обстановки на марше и в бою.'],
+      [/арс-14км/i, 'АРС-14КМ — авторазливочная станция войск РХБЗ на шасси КамАЗ для дегазации, дезактивации и дезинфекции вооружения, техники и местности.'],
+      [/тда-3/i, 'ТДА-3 — термическая дымовая аппаратура на шасси КамАЗ, создающая непроницаемую аэрозольную завесу для маскировки крупных объектов и переправ.'],
+      [/бахча-у/i, '«Бахча-У» — унифицированный боевой модуль со 100-мм орудием-пусковой установкой 2А70, 30-мм пушкой 2А72 и 7,62-мм пулемётом ПКТМ, устанавливаемый на БМП-3 и БМД-4М.'],
+      [/бережок/i, '«Бережок» — боевой модуль модернизации БМП-2М с 30-мм пушкой 2А42, 4 ПТУР «Корнет», 30-мм гранатомётом АГ-30М и тепловизионным прицелом.'],
+      [/афганит/i, 'КАЗ «Афганит» — комплекс активной защиты танка Т-14 «Армата» с радарами АФАР, перехватывающий на подлёте противотанковые ракеты и бронебойные снаряды.'],
+      [/реликт/i, 'ДЗ «Реликт» — встроенная динамическая защита 3-го поколения (Т-90М, Т-80БВМ, Т-72Б3М), разрушающая сердечники подкалиберных снарядов (БОПС) и тандемные кумулятивные струи.'],
+      [/гтд-1250/i, 'ГТД-1250 — газотурбинный двигатель мощностью 1250 л.с. танка Т-80БВМ, обеспечивающий уверенный запуск при экстремальных морозах до −50 °C.'],
+      [/калина/i, 'СУО «Калина» — цифровая система управления огнём танка Т-90М «Прорыв» с тепловизором, панорамным прицелом командира и автоматом сопровождения цели.'],
+      [/сосна-у/i, '«Сосна-У» — всесуточный многоканальный прицел наводчика (Т-72Б3М, Т-80БВМ) с тепловизором, лазерным дальномером и каналом управления ракетой до 5 км.'],
+      [/2а82/i, '125-мм гладкоствольная пушка 2А82-1М — орудие танка Т-14 «Армата» повышенного могущества с удлинённым стволом без эжектора.'],
+      [/терминатор|бмпт/i, 'БМПТ «Терминатор» — боевая машина поддержки танков на шасси Т-90 с двумя 30-мм пушками 2А42, 4 ПТУР «Атака-Т» и двумя гранатомётами АГС-17Д.'],
+      [/искандер/i, 'ОТРК «Искандер-М» — оперативно-тактический ракетный комплекс (дальность до 500 км) с квазибаллистическими ракетами 9М723 и крылатыми ракетами 9М728.'],
+      [/коалиция-св/i, '2С35 «Коалиция-СВ» — перспективная 152-мм САУ с необитаемой башней, автоматическим заряжанием и дальностью стрельбы до 70 км.'],
+      [/малка|2с7м/i, '2С7М «Малка» — самая мощная в мире 203-мм самоходная пушка большой мощности для поражения укреплённых узлов на дальности до 47,5 км.'],
+      [/тюльпан|2с4/i, '2С4 «Тюльпан» — 240-мм самоходный миномёт (крупнейший калибр в мире) для разрушения особо прочных фортификационных сооружений.'],
+      [/мальва/i, '2С43 «Мальва» — 152-мм колёсная самоходная гаубица на шасси БАЗ-6910-027 (8×8) высокой мобильности.'],
+      [/торнадо-с/i, '9К515 «Торнадо-С» — дальнобойная 300-мм РСЗО (до 120 км) с корректируемыми реактивными снарядами со спутниковым наведением.'],
+      [/ур-77|метеорит/i, 'УР-77 «Метеорит» («Змей Горыныч») — установка разминирования инженерных войск, проделывающая проходы в минных полях взрывным способом.'],
+      [/земледелие/i, 'ИСДМ «Земледелие» — инженерная система дистанционного минирования, создающая минные поля на дистанции до 15 км залпом реактивных снарядов.'],
+      [/су-57/i, 'Су-57 — многофункциональный истребитель пятого поколения с технологиями малозаметности, радаром АФАР Н036 «Белка» и внутренними отсеками вооружения.'],
+      [/кинжал|х-47м2/i, 'Х-47М2 «Кинжал» — гиперзвуковой авиационный ракетный комплекс (скорость свыше 10 Махов), размещаемый на перехватчиках МиГ-31К.'],
+      [/циркон|3м22/i, '3М22 «Циркон» — гиперзвуковая противокорабельная крылатая ракета морского базирования со скоростью около 9 Махов.'],
+      [/ту-160/i, 'Ту-160 «Белый лебедь» — сверхзвуковой стратегический ракетоносец-бомбардировщик с изменяемой геометрией крыла.'],
+      [/ка-52|к-37-800м/i, 'Ка-52 «Аллигатор» — разведывательно-ударный вертолёт соосной схемы с бронированной кабиной и системой катапультирования экипажа К-37-800М.'],
+      [/с-500/i, 'ЗРС С-500 «Прометей» — система ПВО-ПРО дальнего действия, способная перехватывать баллистические и гиперзвуковые цели в ближнем космосе.'],
+      [/с-400/i, 'ЗРС С-400 «Триумф» — зенитная ракетная система большой и средней дальности (до 400 км), сопровождающая до 80 целей одновременно.'],
+      [/панцирь/i, '«Панцирь-С1» (и морской «Панцирь-М») — зенитный ракетно-пушечный комплекс с 12 ракетами и двумя 30-мм автоматами для ближней ПВО.'],
+      [/борей-а|князь владимир/i, 'РПКСН проекта 955А «Борей-А» — стратегические атомные подводные крейсеры 4-го поколения с 16 баллистическими ракетами «Булава».'],
+      [/ясень-м/i, 'АПЛ проекта 885М «Ясень-М» — многоцелевые атомные подлодки с крылатыми ракетами «Калибр», «Оникс» и «Циркон».'],
+      [/ярс/i, 'ПГРК РС-24 «Ярс» — подвижный грунтовый и шахтный ракетный комплекс стратегического назначения с МБР; главный компонент наземной ядерной триады РФ.'],
+      [/авангард/i, '«Авангард» — стратегический ракетный комплекс РВСН с гиперзвуковым планирующим крылатым боевым блоком (скорость свыше 27 Махов).'],
+      [/сармат/i, 'РС-28 «Сармат» — тяжёлый жидкостный стратегический ракетный комплекс шахтного базирования нового поколения.'],
+      [/бмд-4м/i, 'БМД-4М — авиадесантируемая боевая машина десанта с модулем «Бахча-У» (100-мм и 30-мм пушки).'],
+      [/красуха-4/i, '1РЛ257 «Красуха-4» — комплекс радиоэлектронной борьбы, подавляющий бортовые РЛС самолётов и спутников на дистанции до 300 км.'],
+      [/ланцет/i, '«Ланцет» — высокоточный барражирующий боеприпас с Х-образным оперением для поражения бронетехники и артиллерии противника.'],
+      [/орион/i, '«Орион» («Иноходец») — разведывательно-ударный БПЛА большой продолжительности полёта (до 24 часов).'],
+      [/орлан-10/i, '«Орлан-10» — многоцелевой беспилотный комплекс разведки, корректировки огня и радиоэлектронной борьбы.'],
+      [/охотник|с-70/i, 'С-70 «Охотник» — тяжёлый реактивный ударный БПЛА схемы «летающее крыло» с технологиями малозаметности.'],
+      [/корнет/i, '9К135 «Корнет» — противотанковый ракетный комплекс с лазерным наведением и пробитием до 1200–1300 мм брони за динамической защитой.'],
+      [/ак-12/i, 'АК-12 — 5,45-мм автомат Калашникова 5-го поколения, принятый на вооружение ВС РФ в составе экипировки «Ратник».'],
+      [/витязь|дт-30/i, 'ДТ-30ПМ «Витязь» — двухзвенный гусеничный снегоболотоход (грузоподъёмность 30 т) для работы в Арктике и труднопроходимых районах.']
+    ];
+
+    document.addEventListener('click', (e) => {
+      const optBtn = e.target.closest('.quiz-opt');
+      if (!optBtn) return;
+
+      setTimeout(() => {
+        const card = optBtn.closest('.quiz-card');
+        if (!card) return;
+        const oldBox = card.querySelector('.quiz-explain-box');
+        if (oldBox) oldBox.remove();
+
+        const rightBtn = card.querySelector('.quiz-opt.correct');
+        const rightText = rightBtn ? rightBtn.innerText.trim() : '';
+        const qTitle = card.querySelector('h3') ? card.querySelector('h3').innerText.trim() : '';
+
+        let explanation = null;
+        // 1. Сначала ищем ТОЛЬКО в правильном ответе
+        for (const [rx, desc] of exactKnowledge) {
+          if (rx.test(rightText)) {
+            explanation = desc;
+            break;
+          }
+        }
+        // 2. Если не нашли в ответе, ищем по ключевому названию в вопросе
+        if (!explanation) {
+          for (const [rx, desc] of exactKnowledge) {
+            if (rx.test(qTitle)) {
+              explanation = desc;
+              break;
+            }
+          }
+        }
+        if (!explanation) {
+          explanation = `«${rightText}» — штатный образец вооружения и военной техники ВС РФ, применяемый для выполнения боевых и специальных задач по своему предназначению.`;
+        }
+
+        const nextDiv = card.querySelector('#q-next');
+        const expHtml = `
+          <div class="quiz-explain-box" style="
+            margin-top: 14px; padding: 12px 16px;
+            background: rgba(0, 180, 255, 0.12);
+            border: 1px solid rgba(0, 180, 255, 0.45);
+            border-left: 4px solid #facc15;
+            color: #e4f1ff; font-size: 13.5px; line-height: 1.55;
+          ">
+            <div style="color:#facc15; font-weight:900; font-size:12px; letter-spacing:0.8px; text-transform:uppercase; margin-bottom:4px;">
+              📘 Тактическая справка:
+            </div>
+            <div>${explanation}</div>
+          </div>
+        `;
+        if (nextDiv) nextDiv.insertAdjacentHTML('beforebegin', expHtml);
+        else card.insertAdjacentHTML('beforeend', expHtml);
+      }, 60);
+    }, true);
+
+    // 2. ПОЛИГОН «ПРИЦЕЛ СОСНА-У» С 5 УРОВНЯМИ СЛОЖНОСТИ И ЗЕЛЁНЫМ ТРАССЕРОМ
+    window.showSosnaRangePage = function(skipHistory = false) {
+      document.getElementById('home-page').style.display = 'block';
+      document.getElementById('tank-page').style.display = 'none';
+      const bc = document.getElementById('home-bc');
+      if (bc) bc.innerText = 'Огневой тренажёр с уровнями сложности • Прицел «Сосна-У»';
+
+      const box = document.getElementById('catalog-container');
+      if (!box) return;
+
+      const levels = [
+        { num: 1, name: 'Ур. 1: Учебные мишени', speed: 1.4, goal: 100, count: 3, night: false },
+        { num: 2, name: 'Ур. 2: Танковый взвод', speed: 2.3, goal: 250, count: 4, night: false },
+        { num: 3, name: 'Ур. 3: Скоростные ББМ', speed: 3.4, goal: 450, count: 4, night: false },
+        { num: 4, name: 'Ур. 4: Ночной тепловизор', speed: 4.1, goal: 700, count: 5, night: true },
+        { num: 5, name: 'Ур. 5: Штурмовой рубеж', speed: 5.2, goal: 9999, count: 6, night: true }
+      ];
+
+      let curLevelIdx = 0;
+      let score = 0;
+      let ammo = 12;
+      let mx = 390, my = 190;
+      const targets = [];
+      const greenTracers = [];
+      const blasts = [];
+
+      box.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center;">
+          <div style="margin-bottom: 12px; text-align: left;"><button class="ui-btn" onclick="showHome('all')">← На главную</button></div>
+          <h2 class="section-title" style="margin-bottom: 10px;">Огневой полигон «Сосна-У» (Зелёный трассер • 5 уровней)</h2>
+
+          <div id="sosna-lvl-bar" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            ${levels.map((lv, idx) => `
+              <button class="tb-unit-btn ${idx === 0 ? 'active' : ''}" style="font-size:12px; padding:6px 12px;" data-lvl="${idx}">${lv.name}</button>
+            `).join('')}
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:20px; align-items:center; margin-bottom:10px; flex-wrap:wrap; font-weight:800;">
+            <span style="color:#facc15;">УРОВЕНЬ: <b id="s-lvl-num">1 / 5</b></span>
+            <span style="color:#00ff66;">СЧЁТ: <b id="s-score">0</b> / <span id="s-goal">100</span></span>
+            <span style="color:#00b4ff;">БОЕКОМПЛЕКТ: <b id="s-ammo">12</b></span>
+            <button id="s-reload" class="ui-btn" style="padding:5px 12px;">Зарядить БК ↻</button>
+          </div>
+
+          <canvas id="sosna-canvas" width="800" height="390" style="width:100%; max-width:800px; height:390px; background:#03080e; border:2px solid #00ff66; box-shadow:0 0 25px rgba(0,255,102,0.25); cursor:none; touch-action:none;"></canvas>
+        </div>
+      `;
+
+      const canvas = document.getElementById('sosna-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function initLevel(idx) {
+        curLevelIdx = idx;
+        const lv = levels[curLevelIdx];
+        targets.length = 0;
+        for (let i = 0; i < lv.count; i++) {
+          targets.push({
+            x: 80 + i * 130,
+            y: 75 + (i % 3) * 75,
+            dir: i % 2 === 0 ? 1 : -1,
+            spd: lv.speed * (0.85 + Math.random() * 0.35),
+            dist: (1100 + i * 350) + ' м'
+          });
+        }
+        document.getElementById('s-lvl-num').innerText = `${lv.num} / 5`;
+        document.getElementById('s-goal').innerText = lv.num === 5 ? '∞' : lv.goal;
+        document.querySelectorAll('[data-lvl]').forEach((b, i) => b.classList.toggle('active', i === curLevelIdx));
+      }
+
+      initLevel(0);
+
+      document.querySelectorAll('[data-lvl]').forEach(btn => {
+        btn.onclick = () => {
+          ammo = 12;
+          document.getElementById('s-ammo').innerText = ammo;
+          initLevel(Number(btn.dataset.lvl));
+        };
+      });
+
+      document.getElementById('s-reload').onclick = () => {
+        ammo = 12;
+        document.getElementById('s-ammo').innerText = ammo;
+      };
+
+      canvas.addEventListener('pointermove', (e) => {
+        const r = canvas.getBoundingClientRect();
+        mx = (e.clientX - r.left) * (canvas.width / r.width);
+        my = (e.clientY - r.top) * (canvas.height / r.height);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const r = canvas.getBoundingClientRect();
+        mx = (e.clientX - r.left) * (canvas.width / r.width);
+        my = (e.clientY - r.top) * (canvas.height / r.height);
+
+        if (ammo <= 0) return;
+        ammo--;
+        document.getElementById('s-ammo').innerText = ammo;
+
+        // Запускаем ярко-зелёный трассер снизу в точку прицела
+        greenTracers.push({ x1: canvas.width * 0.5, y1: canvas.height - 6, x2: mx, y2: my, t: 0 });
+        blasts.push({ x: mx, y: my, r: 4, alpha: 1 });
+
+        targets.forEach(t => {
+          if (Math.abs(mx - t.x) < 34 && Math.abs(my - t.y) < 22) {
+            score += 25 * (curLevelIdx + 1);
+            document.getElementById('s-score').innerText = score;
+            t.x = t.dir > 0 ? -50 : canvas.width + 50;
+            t.y = 65 + Math.random() * 210;
+
+            const lv = levels[curLevelIdx];
+            if (curLevelIdx < levels.length - 1 && score >= lv.goal) {
+              ammo = 12;
+              document.getElementById('s-ammo').innerText = ammo;
+              initLevel(curLevelIdx + 1);
+              if (typeof window.launchHolidaySalute === 'function') window.launchHolidaySalute(4);
+            }
+          }
+        });
+      });
+
+      function loop() {
+        if (!document.getElementById('sosna-canvas')) return;
+        const lv = levels[curLevelIdx];
+
+        ctx.fillStyle = lv.night ? '#021208' : '#040a12';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Тепловизионный фон для 4-5 уровней
+        if (lv.night) {
+          ctx.fillStyle = 'rgba(0, 255, 102, 0.05)';
+          for (let y = 0; y < canvas.height; y += 6) {
+            ctx.fillRect(0, y, canvas.width, 2);
+          }
+        }
+
+        // Цели
+        targets.forEach(t => {
+          t.x += t.spd * t.dir;
+          if (t.x > canvas.width + 60) t.x = -60;
+          if (t.x < -60) t.x = canvas.width + 60;
+
+          ctx.fillStyle = lv.night ? 'rgba(0, 255, 102, 0.32)' : 'rgba(255, 110, 40, 0.32)';
+          ctx.strokeStyle = lv.night ? '#00ff66' : '#ff7b00';
+          ctx.lineWidth = 2;
+          ctx.fillRect(t.x - 26, t.y - 11, 52, 22);
+          ctx.strokeRect(t.x - 26, t.y - 11, 52, 22);
+
+          ctx.fillStyle = lv.night ? '#8affb8' : '#ffae66';
+          ctx.font = 'bold 10px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(t.dist, t.x, t.y - 16);
+        });
+
+        // Зелёные трассеры
+        for (let i = greenTracers.length - 1; i >= 0; i--) {
+          const s = greenTracers[i];
+          s.t += 0.18;
+          const head = Math.min(1, s.t);
+          const tail = Math.max(0, s.t - 0.45);
+          const hx = s.x1 + (s.x2 - s.x1) * head;
+          const hy = s.y1 + (s.y2 - s.y1) * head;
+          const tx = s.x1 + (s.x2 - s.x1) * tail;
+          const ty = s.y1 + (s.y2 - s.y1) * tail;
+
+          ctx.save();
+          const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+          grad.addColorStop(0, 'rgba(0, 255, 102, 0)');
+          grad.addColorStop(0.55, '#00ff66');
+          grad.addColorStop(1, '#eafff2');
+
+          ctx.strokeStyle = grad;
+          ctx.shadowColor = '#00ff66';
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          if (s.t >= 1.35) greenTracers.splice(i, 1);
+        }
+
+        // Вспышки разрывов
+        for (let i = blasts.length - 1; i >= 0; i--) {
+          const b = blasts[i];
+          b.r += 2.2;
+          b.alpha -= 0.06;
+          if (b.alpha <= 0) { blasts.splice(i, 1); continue; }
+          ctx.strokeStyle = `rgba(0, 255, 102, ${b.alpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // Прицельная марка «Сосна-У»
+        ctx.strokeStyle = '#00ff66';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(mx - 42, my); ctx.lineTo(mx - 10, my);
+        ctx.moveTo(mx + 10, my); ctx.lineTo(mx + 42, my);
+        ctx.moveTo(mx, my - 35); ctx.lineTo(mx, my - 8);
+        ctx.moveTo(mx, my + 8); ctx.lineTo(mx, my + 35);
+        ctx.stroke();
+
+        if (ammo <= 0) {
+          ctx.fillStyle = '#ff4d4d';
+          ctx.font = 'bold 15px Arial';
+          ctx.textAlign = 'center';
+          ctx.fillText('БОЕКОМПЛЕКТ ИЗРАСХОДОВАН — НАЖМИТЕ «ЗАРЯДИТЬ БК»', canvas.width / 2, canvas.height - 16);
+        }
+
+        requestAnimationFrame(loop);
+      }
+      loop();
+
+      window.scrollTo(0, 0);
+      if (!skipHistory) history.pushState({ view: 'sosna' }, '', '#sosna');
+    };
+  })();
+} catch (err) { console.error(err); }
