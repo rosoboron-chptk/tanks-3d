@@ -1895,3 +1895,90 @@
     }, 250);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function upgradeHoloTreeAndGiftsNearKremlin() {
+    const treeCss = document.createElement('style');
+    treeCss.textContent = `
+      /* Придвигаем ёлочку прямо к голограмме Кремля и увеличиваем её */
+      .kremlin-holo-stage {
+        right: 175px !important;
+      }
+      .ny-tree-box {
+        right: 32px !important;
+        bottom: 6px !important;
+        width: 145px !important;
+        transform: scale(1.22);
+        transform-origin: bottom right;
+        z-index: 5 !important;
+      }
+      .tree-garland-dot {
+        animation: treeGarlandBlink 1.4s infinite alternate;
+      }
+      .tree-garland-dot:nth-child(even) {
+        animation-delay: 0.7s;
+      }
+      @keyframes treeGarlandBlink {
+        0% { opacity: 0.35; r: 2; }
+        100% { opacity: 1; r: 3.3; filter: drop-shadow(0 0 6px currentColor); }
+      }
+      @media (max-width: 980px) {
+        .kremlin-holo-stage { right: 90px !important; }
+        .ny-tree-box { right: 14px !important; transform: scale(1); }
+      }
+    `;
+    document.head.appendChild(treeCss);
+
+    const treeSvg = document.querySelector('.ny-tree-box svg');
+    if (treeSvg && !treeSvg.querySelector('.holo-tree-gifts')) {
+      // Расширяем viewBox снизу, чтобы поместились подарки под ёлкой
+      treeSvg.setAttribute('viewBox', '-12 0 114 118');
+      treeSvg.style.width = '128px';
+      treeSvg.style.height = '132px';
+
+      treeSvg.insertAdjacentHTML('beforeend', `
+        <!-- Переливающаяся гирлянда по ярусам ёлки -->
+        <g class="holo-tree-garland">
+          <path d="M35 32 Q45 38 55 32 M28 52 Q45 60 62 52 M20 74 Q45 84 70 74" stroke="rgba(250, 204, 21, 0.55)" stroke-width="1.2" fill="none" stroke-dasharray="2 2"/>
+          <circle class="tree-garland-dot" cx="37" cy="34" r="2.5" fill="#f43f5e" color="#f43f5e"/>
+          <circle class="tree-garland-dot" cx="45" cy="36" r="2.5" fill="#facc15" color="#facc15"/>
+          <circle class="tree-garland-dot" cx="53" cy="34" r="2.5" fill="#00e5ff" color="#00e5ff"/>
+
+          <circle class="tree-garland-dot" cx="30" cy="54" r="2.5" fill="#2ecc71" color="#2ecc71"/>
+          <circle class="tree-garland-dot" cx="40" cy="57" r="2.5" fill="#f43f5e" color="#f43f5e"/>
+          <circle class="tree-garland-dot" cx="50" cy="57" r="2.5" fill="#facc15" color="#facc15"/>
+          <circle class="tree-garland-dot" cx="60" cy="54" r="2.5" fill="#a855f7" color="#a855f7"/>
+
+          <circle class="tree-garland-dot" cx="23" cy="76" r="2.5" fill="#00e5ff" color="#00e5ff"/>
+          <circle class="tree-garland-dot" cx="34" cy="80" r="2.5" fill="#facc15" color="#facc15"/>
+          <circle class="tree-garland-dot" cx="45" cy="82" r="2.5" fill="#f43f5e" color="#f43f5e"/>
+          <circle class="tree-garland-dot" cx="56" cy="80" r="2.5" fill="#2ecc71" color="#2ecc71"/>
+          <circle class="tree-garland-dot" cx="67" cy="76" r="2.5" fill="#facc15" color="#facc15"/>
+        </g>
+
+        <!-- Новогодние голографические подарки с бантами под ёлкой -->
+        <g class="holo-tree-gifts" stroke-width="1.4">
+          <!-- Подарок 1 (Слева — рубиново-золотой) -->
+          <rect x="6" y="96" width="22" height="18" rx="2" fill="rgba(244, 63, 94, 0.28)" stroke="#f43f5e"/>
+          <line x1="17" y1="96" x2="17" y2="114" stroke="#facc15" stroke-width="2"/>
+          <line x1="6" y1="104" x2="28" y2="104" stroke="#facc15" stroke-width="2"/>
+          <path d="M17 96 C12 90 10 95 17 96 C24 95 22 90 17 96 Z" stroke="#facc15" fill="none"/>
+
+          <!-- Подарок 2 (По центру — ледяной неон) -->
+          <rect x="32" y="100" width="26" height="14" rx="2" fill="rgba(0, 180, 255, 0.28)" stroke="#38bdf8"/>
+          <line x1="45" y1="100" x2="45" y2="114" stroke="#ffffff" stroke-width="1.8"/>
+          <line x1="32" y1="107" x2="58" y2="107" stroke="#ffffff" stroke-width="1.8"/>
+          <path d="M45 100 C40 95 38 99 45 100 C52 99 50 95 45 100 Z" stroke="#ffffff" fill="none"/>
+
+          <!-- Подарок 3 (Справа — изумрудно-золотой) -->
+          <rect x="62" y="94" width="21" height="20" rx="2" fill="rgba(46, 204, 113, 0.28)" stroke="#2ecc71"/>
+          <line x1="72.5" y1="94" x2="72.5" y2="114" stroke="#facc15" stroke-width="2"/>
+          <line x1="62" y1="103" x2="83" y2="103" stroke="#facc15" stroke-width="2"/>
+          <path d="M72.5 94 C67 88 65 93 72.5 94 C80 93 78 88 72.5 94 Z" stroke="#facc15" fill="none"/>
+        </g>
+      `);
+    }
+  })();
+} catch (err) { console.error(err); }
+;try {
+  document.querySelectorAll('.kremlin-holo-stage text, .kremlin-holo-stage circle[stroke-dasharray]').forEach(el => el.remove());
+} catch (e) {}
