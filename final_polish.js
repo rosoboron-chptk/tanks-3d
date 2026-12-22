@@ -2023,3 +2023,43 @@
     }
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function fixCornerButtonsLayout() {
+    const btnFixCss = document.createElement('style');
+    btnFixCss.textContent = `
+      /* Возвращаем компактные размеры и позиции кнопкам в углах */
+      .ny-toggle-btn {
+        position: fixed !important;
+        right: 18px !important;
+        bottom: 18px !important;
+        width: auto !important;
+        left: auto !important;
+        z-index: 2147483647 !important;
+      }
+      .ny-salute-btn {
+        position: fixed !important;
+        right: 175px !important;
+        bottom: 18px !important;
+        width: auto !important;
+        left: auto !important;
+        z-index: 2147483647 !important;
+      }
+      .left-salute-btn, #left-salute-btn {
+        position: fixed !important;
+        left: 18px !important;
+        bottom: 18px !important;
+        right: auto !important;
+        width: auto !important;
+        max-width: max-content !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        z-index: 2147483647 !important;
+      }
+      /* Скрываем дубликат кнопки над шапкой, если он остался наверху */
+      body > .ny-toggle-btn:first-of-type:not(:last-of-type) {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(btnFixCss);
+  })();
+} catch (e) {}
