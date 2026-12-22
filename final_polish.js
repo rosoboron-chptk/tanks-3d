@@ -2063,3 +2063,78 @@
     document.head.appendChild(btnFixCss);
   })();
 } catch (e) {}
+;try {
+  (function restoreOriginalCompactKremlinInBanner() {
+    // 1. Полностью удаляем полноэкранный фон Кремля и сбрасываем растяжение страницы
+    document.querySelectorAll('#full-kremlin-holo-bg, .kremlin-holo-stage').forEach(el => el.remove());
+
+    const rstCss = document.createElement('style');
+    rstCss.textContent = `
+      html, body {
+        background: #050910 !important;
+        min-height: 100vh !important;
+        height: auto !important;
+        overflow-x: hidden !important;
+      }
+      body > canvas {
+        position: fixed !important;
+        inset: 0 !important;
+        pointer-events: none !important;
+      }
+      .ny-tree-box {
+        right: 26px !important;
+        z-index: 4 !important;
+      }
+      .orig-kremlin-banner {
+        position: absolute;
+        right: 145px;
+        bottom: 0;
+        width: 340px;
+        height: 145px;
+        opacity: 0.42;
+        pointer-events: none;
+        z-index: 1;
+        filter: drop-shadow(0 0 10px rgba(0, 180, 255, 0.55));
+      }
+      @media (max-width: 900px) {
+        .orig-kremlin-banner { display: none; }
+      }
+    `;
+    document.head.appendChild(rstCss);
+
+    // 2. Возвращаем компактный неоновый Кремль в главный баннер
+    const banner = document.querySelector('.home-banner');
+    if (banner && !banner.querySelector('.orig-kremlin-banner')) {
+      banner.insertAdjacentHTML('beforeend', `
+        <svg class="orig-kremlin-banner" viewBox="0 0 340 145" fill="none" stroke="#00b4ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 145 V105 H165 V145" fill="rgba(0, 180, 255, 0.06)"/>
+          <path d="M235 145 V105 H335 V145" fill="rgba(0, 180, 255, 0.06)"/>
+          <path d="M10 105 V98 H16 V101 H20 V98 H26 V105 M34 105 V98 H40 V101 H44 V98 H50 V105 M58 105 V98 H64 V101 H68 V98 H74 V105 M82 105 V98 H88 V101 H92 V98 H98 V105 M106 105 V98 H112 V101 H116 V98 H122 V105 M130 105 V98 H136 V101 H140 V98 H146 V105"/>
+          <path d="M242 105 V98 H248 V101 H252 V98 H258 V105 M266 105 V98 H272 V101 H276 V98 H282 V105 M290 105 V98 H296 V101 H300 V98 H306 V105 M314 105 V98 H320 V101 H324 V98 H330 V105"/>
+          <!-- Спасская башня -->
+          <rect x="165" y="75" width="70" height="70" fill="rgba(0, 180, 255, 0.1)"/>
+          <rect x="174" y="50" width="52" height="25" fill="rgba(0, 180, 255, 0.14)"/>
+          <circle cx="200" cy="62" r="9.5" stroke="#facc15" stroke-width="1.5"/>
+          <line id="orig-clk-h" x1="200" y1="62" x2="200" y2="56" stroke="#facc15" stroke-width="1.5"/>
+          <line id="orig-clk-m" x1="200" y1="62" x2="206" y2="62" stroke="#ffffff" stroke-width="1.1"/>
+          <polygon points="178,50 200,16 222,50" fill="rgba(0, 180, 255, 0.18)"/>
+          <polygon points="200,3 202,9 208,9 203,13 205,19 200,15 195,19 197,13 192,9 198,9" fill="#ff2a4b" stroke="#ff6b81" stroke-width="0.9"/>
+        </svg>
+      `);
+
+      setInterval(() => {
+        const now = new Date();
+        const sa = (now.getSeconds() * 6 - 90) * (Math.PI / 180);
+        const ma = ((now.getMinutes() + now.getSeconds() / 60) * 6 - 90) * (Math.PI / 180);
+        const h = document.getElementById('orig-clk-h');
+        const m = document.getElementById('orig-clk-m');
+        if (h && m) {
+          h.setAttribute('x2', (200 + Math.cos(ma) * 5.5).toFixed(2));
+          h.setAttribute('y2', (62 + Math.sin(ma) * 5.5).toFixed(2));
+          m.setAttribute('x2', (200 + Math.cos(sa) * 7.5).toFixed(2));
+          m.setAttribute('y2', (62 + Math.sin(sa) * 7.5).toFixed(2));
+        }
+      }, 250);
+    }
+  })();
+} catch (err) { console.error(err); }
