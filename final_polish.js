@@ -1983,3 +1983,43 @@
     }
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function makeKremlinBgVisible() {
+    const fixBg = document.createElement('style');
+    fixBg.textContent = `
+      html, body {
+        background: #040912 !important;
+      }
+      body > *:not(#full-kremlin-holo-bg):not(script):not(style) {
+        position: relative;
+        z-index: 2;
+      }
+      #full-kremlin-holo-bg {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 0 !important;
+        pointer-events: none !important;
+        background: transparent !important;
+      }
+      #full-kremlin-holo-img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        object-position: center 20% !important;
+        filter: grayscale(100%) sepia(100%) hue-rotate(175deg) saturate(500%) brightness(0.65) contrast(1.4) !important;
+        opacity: 0.55 !important;
+        mix-blend-mode: lighten !important;
+      }
+      .home-banner, .tank-card, .cmp-box, .quiz-card, .tass-wrap {
+        background: rgba(6, 13, 24, 0.84) !important;
+        backdrop-filter: blur(4px);
+      }
+    `;
+    document.head.appendChild(fixBg);
+
+    const img = document.getElementById('full-kremlin-holo-img');
+    if (img) {
+      img.src = './kremlin-bg.jpg.jpg';
+    }
+  })();
+} catch (err) { console.error(err); }
