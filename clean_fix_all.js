@@ -767,3 +767,68 @@
     }, true);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function fixClockHandsAndRaiseTowers() {
+    const raiseCss = document.createElement('style');
+    raiseCss.textContent = `
+      .home-banner .red-square-bg,
+      .home-banner svg.red-square-bg {
+        transform: scaleY(1.24) !important;
+        transform-origin: bottom center !important;
+        opacity: 0.88 !important;
+      }
+    `;
+    document.head.appendChild(raiseCss);
+
+    const svg = document.querySelector('.home-banner .red-square-bg');
+    if (!svg) return;
+
+    const dial = svg.querySelector('circle[stroke="#facc15"]') || svg.querySelector('circle');
+    if (!dial) return;
+
+    const cx = parseFloat(dial.getAttribute('cx'));
+    const cy = parseFloat(dial.getAttribute('cy'));
+    const r = parseFloat(dial.getAttribute('r')) || 9.5;
+
+    // Удаляем старые нерабочие элементы внутри циферблата
+    svg.querySelectorAll('.live-clock-part').forEach(el => el.remove());
+
+    const svgNS = 'http://w3.org' + '2000/svg';
+    const mk = (tag, attrs) => {
+      const el = document.createElementNS(svgNS, tag);
+      el.classList.add('live-clock-part');
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    };
+
+    const hHand = mk('line', { x1: cx, y1: cy, x2: cx, y2: cy - r * 0.5, stroke: '#facc15', 'stroke-width': '2', 'stroke-linecap': 'round' });
+    const mHand = mk('line', { x1: cx, y1: cy, x2: cx + r * 0.7, y2: cy, stroke: '#ffffff', 'stroke-width': '1.5', 'stroke-linecap': 'round' });
+    const sHand = mk('line', { x1: cx, y1: cy, x2: cx, y2: cy - r * 0.85, stroke: '#ff2a4b', 'stroke-width': '1.1', 'stroke-linecap': 'round' });
+    const dot = mk('circle', { cx: cx, cy: cy, r: '1.8', fill: '#facc15' });
+
+    svg.appendChild(hHand);
+    svg.appendChild(mHand);
+    svg.appendChild(sHand);
+    svg.appendChild(dot);
+
+    function tick() {
+      const now = new Date();
+      const s = now.getSeconds();
+      const m = now.getMinutes() + s / 60;
+      const h = (now.getHours() % 12) + m / 60;
+
+      const sA = (s * 6 - 90) * (Math.PI / 180);
+      const mA = (m * 6 - 90) * (Math.PI / 180);
+      const hA = (h * 30 - 90) * (Math.PI / 180);
+
+      hHand.setAttribute('x2', (cx + Math.cos(hA) * (r * 0.55)).toFixed(2));
+      hHand.setAttribute('y2', (cy + Math.sin(hA) * (r * 0.55)).toFixed(2));
+      mHand.setAttribute('x2', (cx + Math.cos(mA) * (r * 0.80)).toFixed(2));
+      mHand.setAttribute('y2', (cy + Math.sin(mA) * (r * 0.80)).toFixed(2));
+      sHand.setAttribute('x2', (cx + Math.cos(sA) * (r * 0.88)).toFixed(2));
+      sHand.setAttribute('y2', (cy + Math.sin(sA) * (r * 0.88)).toFixed(2));
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+} catch (err) { console.error(err); }
