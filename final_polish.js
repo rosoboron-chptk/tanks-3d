@@ -1895,3 +1895,91 @@
     }, 250);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function setFullPageKremlinPhotoHologram() {
+    // 1. Убираем маленький рисунок изнутри баннера и возвращаем ёлочку направо
+    document.querySelectorAll('.kremlin-holo-stage, .red-square-bg').forEach(el => el.remove());
+
+    const fixCss = document.createElement('style');
+    fixCss.textContent = `
+      .ny-tree-box {
+        right: 24px !important;
+        z-index: 4 !important;
+      }
+      /* Полноэкранная голограмма Кремля на фоне всей страницы */
+      #full-kremlin-holo-bg {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        overflow: hidden;
+        background: #040912;
+      }
+      #full-kremlin-holo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        /* Превращаем дневное фото в светящуюся сине-голубую голограмму */
+        filter: grayscale(100%) sepia(100%) hue-rotate(175deg) saturate(460%) brightness(0.46) contrast(1.45);
+        opacity: 0.58;
+        mix-blend-mode: screen;
+        animation: bgHoloBreath 5s ease-in-out infinite;
+      }
+      @keyframes bgHoloBreath {
+        0%, 100% { opacity: 0.52; filter: grayscale(100%) sepia(100%) hue-rotate(175deg) saturate(450%) brightness(0.44) contrast(1.45); }
+        50% { opacity: 0.68; filter: grayscale(100%) sepia(100%) hue-rotate(180deg) saturate(520%) brightness(0.54) contrast(1.55); }
+      }
+      /* Тонкая голографическая сетка и затемнение поверх фото, чтобы текст и карточки читались идеально */
+      #full-kremlin-holo-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 180, 255, 0.13) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 180, 255, 0.13) 1px, transparent 1px),
+          radial-gradient(circle at 50% 35%, rgba(0, 150, 255, 0.08) 0%, rgba(4, 9, 18, 0.78) 90%);
+        background-size: 38px 38px, 38px 38px, 100% 100%;
+      }
+      /* Бегущий луч голографического сканера по всему фону */
+      #full-kremlin-holo-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, transparent, rgba(0, 210, 255, 0.65), rgba(200, 245, 255, 0.9), rgba(0, 210, 255, 0.65), transparent);
+        box-shadow: 0 0 22px #00b4ff;
+        animation: fullScreenHoloScan 7s linear infinite;
+      }
+      @keyframes fullScreenHoloScan {
+        0% { top: -2%; opacity: 0; }
+        10% { opacity: 0.7; }
+        90% { opacity: 0.7; }
+        100% { top: 102%; opacity: 0; }
+      }
+      body.ny-off #full-kremlin-holo-bg {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(fixCss);
+
+    if (!document.getElementById('full-kremlin-holo-bg')) {
+      const bgWrap = document.createElement('div');
+      bgWrap.id = 'full-kremlin-holo-bg';
+      bgWrap.innerHTML = `
+        <img id="full-kremlin-holo-img" src="./kremlin-bg.jpg" alt="Голограмма Кремля">
+        <div id="full-kremlin-holo-grid"></div>
+        <div id="full-kremlin-holo-beam"></div>
+      `;
+      document.body.prepend(bgWrap);
+
+      const img = document.getElementById('full-kremlin-holo-img');
+      const fallbacks = ['./kremlin-bg.png', './kremlin-bg.webp', './kremlin-bg.jpeg'];
+      let fIdx = 0;
+      img.onerror = () => {
+        if (fIdx < fallbacks.length) {
+          img.src = fallbacks[fIdx++];
+        }
+      };
+    }
+  })();
+} catch (err) { console.error(err); }
