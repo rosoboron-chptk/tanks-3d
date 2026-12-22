@@ -1982,3 +1982,38 @@
 ;try {
   document.querySelectorAll('.kremlin-holo-stage text, .kremlin-holo-stage circle[stroke-dasharray]').forEach(el => el.remove());
 } catch (e) {}
+;try {
+  (function keepKremlinRightAndMoveTreeCloser() {
+    const fixPosCss = document.createElement('style');
+    fixPosCss.textContent = `
+      /* Кремль остаётся строго справа на своём месте */
+      .kremlin-holo-stage {
+        right: 18px !important;
+        left: auto !important;
+      }
+      /* Ёлочку с гирляндой и подарками придвигаем слева к Кремлю */
+      .ny-tree-box {
+        right: 450px !important;
+        left: auto !important;
+        bottom: 6px !important;
+        width: 145px !important;
+        transform: scale(1.22);
+        transform-origin: bottom center;
+        z-index: 5 !important;
+      }
+      @media (max-width: 1050px) {
+        .ny-tree-box {
+          right: 340px !important;
+          transform: scale(1.05);
+        }
+      }
+      @media (max-width: 820px) {
+        .ny-tree-box {
+          right: 18px !important;
+          transform: scale(0.95);
+        }
+      }
+    `;
+    document.head.appendChild(fixPosCss);
+  })();
+} catch (e) {}
