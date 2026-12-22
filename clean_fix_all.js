@@ -832,3 +832,78 @@
     setInterval(tick, 1000);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function fixRoundClockHandsAndTwoRightTowersOnly() {
+    // 1. Возвращаем кругу курантов нормальные пропорции (убираем овал)
+    const normalCss = document.createElement('style');
+    normalCss.textContent = `
+      .home-banner .red-square-bg,
+      .home-banner svg.red-square-bg {
+        transform: none !important;
+        opacity: 0.9 !important;
+      }
+    `;
+    document.head.appendChild(normalCss);
+
+    const svg = document.querySelector('.home-banner .red-square-bg');
+    if (!svg) return;
+
+    // 2. Поднимаем вверх ТОЛЬКО две правые башенки (которые правее x = 250), не трогая Спасскую башню
+    svg.querySelectorAll('path').forEach(p => {
+      const d = p.getAttribute('d') || '';
+      // Если контур находится в правой части (x > 250) — поднимаем его выше на 22px
+      if (/M\s*2[6-9]\d|M\s*3\d\d/.test(d)) {
+        p.setAttribute('transform', 'translate(0, -18) scale(1, 1.15)');
+        p.style.transformOrigin = 'bottom center';
+      }
+    });
+
+    // 3. Рисуем настоящие стрелки через родной namespaceURI циферблата
+    const dial = svg.querySelector('circle[stroke="#facc15"]') || svg.querySelector('circle');
+    if (!dial) return;
+
+    const cx = parseFloat(dial.getAttribute('cx'));
+    const cy = parseFloat(dial.getAttribute('cy'));
+    const r = parseFloat(dial.getAttribute('r')) || 9.5;
+    const ns = dial.namespaceURI;
+
+    svg.querySelectorAll('.live-clock-part').forEach(el => el.remove());
+
+    const mk = (tag, attrs) => {
+      const el = document.createElementNS(ns, tag);
+      el.classList.add('live-clock-part');
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    };
+
+    const hHand = mk('line', { x1: cx, y1: cy, x2: cx, y2: cy - r * 0.55, stroke: '#facc15', 'stroke-width': '2', 'stroke-linecap': 'round' });
+    const mHand = mk('line', { x1: cx, y1: cy, x2: cx + r * 0.75, y2: cy, stroke: '#ffffff', 'stroke-width': '1.5', 'stroke-linecap': 'round' });
+    const sHand = mk('line', { x1: cx, y1: cy, x2: cx, y2: cy - r * 0.85, stroke: '#ff2a4b', 'stroke-width': '1.1', 'stroke-linecap': 'round' });
+    const dot = mk('circle', { cx: cx, cy: cy, r: '1.8', fill: '#facc15' });
+
+    svg.appendChild(hHand);
+    svg.appendChild(mHand);
+    svg.appendChild(sHand);
+    svg.appendChild(dot);
+
+    function tick() {
+      const now = new Date();
+      const s = now.getSeconds();
+      const m = now.getMinutes() + s / 60;
+      const h = (now.getHours() % 12) + m / 60;
+
+      const sA = (s * 6 - 90) * (Math.PI / 180);
+      const mA = (m * 6 - 90) * (Math.PI / 180);
+      const hA = (h * 30 - 90) * (Math.PI / 180);
+
+      hHand.setAttribute('x2', (cx + Math.cos(hA) * (r * 0.55)).toFixed(2));
+      hHand.setAttribute('y2', (cy + Math.sin(hA) * (r * 0.55)).toFixed(2));
+      mHand.setAttribute('x2', (cx + Math.cos(mA) * (r * 0.80)).toFixed(2));
+      mHand.setAttribute('y2', (cy + Math.sin(mA) * (r * 0.80)).toFixed(2));
+      sHand.setAttribute('x2', (cx + Math.cos(sA) * (r * 0.88)).toFixed(2));
+      sHand.setAttribute('y2', (cy + Math.sin(sA) * (r * 0.88)).toFixed(2));
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+} catch (err) { console.error(err); }
