@@ -1713,3 +1713,185 @@
     }
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function upgradeBannerToBigKremlinHologram() {
+    const banner = document.querySelector('.home-banner');
+    if (!banner) return;
+
+    // Убираем старый тусклый фоновый силуэт Кремля, заменяем на крупную голограмму
+    banner.querySelectorAll('.red-square-bg').forEach(el => el.remove());
+
+    const holoCss = document.createElement('style');
+    holoCss.textContent = `
+      .home-banner {
+        position: relative !important;
+        overflow: hidden !important;
+        min-height: 235px !important;
+      }
+      .kremlin-holo-stage {
+        position: absolute;
+        right: 18px;
+        bottom: 0;
+        width: 470px;
+        height: 225px;
+        pointer-events: none;
+        z-index: 1;
+        filter: drop-shadow(0 0 18px rgba(0, 180, 255, 0.75)) drop-shadow(0 0 40px rgba(0, 120, 255, 0.35));
+        animation: holoPulse 3.6s ease-in-out infinite;
+      }
+      @keyframes holoPulse {
+        0%, 100% { opacity: 0.92; filter: drop-shadow(0 0 16px rgba(0, 180, 255, 0.7)); }
+        50% { opacity: 1; filter: drop-shadow(0 0 26px rgba(56, 210, 255, 0.95)); }
+      }
+      .kremlin-holo-scanline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+        box-shadow: 0 0 14px #00b4ff;
+        opacity: 0.75;
+        animation: holoScanMove 4.2s linear infinite;
+      }
+      @keyframes holoScanMove {
+        0% { top: 8%; opacity: 0; }
+        15% { opacity: 0.85; }
+        85% { opacity: 0.85; }
+        100% { top: 96%; opacity: 0; }
+      }
+      .home-banner > *:not(.kremlin-holo-stage):not(.ny-tree-box) {
+        position: relative;
+        z-index: 3;
+      }
+      .ny-tree-box {
+        z-index: 4 !important;
+        right: 465px !important;
+      }
+      @media (max-width: 980px) {
+        .kremlin-holo-stage { width: 320px; height: 165px; opacity: 0.45; right: 4px; }
+        .ny-tree-box { right: 18px !important; }
+      }
+    `;
+    document.head.appendChild(holoCss);
+
+    const holoDiv = document.createElement('div');
+    holoDiv.className = 'kremlin-holo-stage';
+    holoDiv.innerHTML = `
+      <div class="kremlin-holo-scanline"></div>
+      <svg viewBox="0 0 470 225" width="100%" height="100%" fill="none" xmlns="http://w3.org">
+        <defs>
+          <!-- Голографическая сетка как на рентген-модели -->
+          <pattern id="holoGrid" width="12" height="12" patternUnits="userSpaceOnUse">
+            <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(56, 210, 255, 0.28)" stroke-width="0.6"/>
+          </pattern>
+          <linearGradient id="holoFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(0, 210, 255, 0.36)"/>
+            <stop offset="65%" stop-color="rgba(0, 140, 255, 0.16)"/>
+            <stop offset="100%" stop-color="rgba(0, 90, 200, 0.04)"/>
+          </linearGradient>
+          <radialGradient id="holoBaseGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(0, 200, 255, 0.55)"/>
+            <stop offset="100%" stop-color="rgba(0, 180, 255, 0)"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Голографический подиум-основание снизу -->
+        <ellipse cx="245" cy="218" rx="215" ry="12" fill="url(#holoBaseGlow)"/>
+        <line x1="20" y1="218" x2="462" y2="218" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="6 3"/>
+
+        <!-- 1. Сенатский дворец и купол с флагом РФ (слева за стеной) -->
+        <path d="M45 162 V128 H145 V162" fill="url(#holoFill)" stroke="#00b4ff" stroke-width="1.3"/>
+        <path d="M45 162 V128 H145 V162" fill="url(#holoGrid)"/>
+        <path d="M68 128 C68 102 122 102 122 128 Z" fill="url(#holoFill)" stroke="#38bdf8" stroke-width="1.5"/>
+        <path d="M68 128 C68 102 122 102 122 128 Z" fill="url(#holoGrid)"/>
+        <!-- Флагшток на куполе -->
+        <line x1="95" y1="108" x2="95" y2="86" stroke="#7dd3fc" stroke-width="1.5"/>
+        <path d="M95 87 Q105 84 114 88 V96 Q105 92 95 95 Z" fill="rgba(56, 210, 255, 0.45)" stroke="#7dd3fc" stroke-width="1.1"/>
+
+        <!-- 2. Угловая Арсенальная / Никольская башня (слева) -->
+        <g stroke="#00b4ff" stroke-width="1.4">
+          <rect x="18" y="138" width="28" height="80" fill="url(#holoFill)"/>
+          <rect x="18" y="138" width="28" height="80" fill="url(#holoGrid)"/>
+          <polygon points="15,138 32,102 49,138" fill="url(#holoFill)"/>
+          <line x1="32" y1="102" x2="32" y2="90" stroke="#7dd3fc" stroke-width="1.5"/>
+        </g>
+
+        <!-- 3. СПАССКАЯ БАШНЯ (Центральная доминанта голограммы) -->
+        <g>
+          <!-- Нижний четверик и проездные ворота -->
+          <rect x="172" y="122" width="66" height="96" fill="url(#holoFill)" stroke="#38bdf8" stroke-width="1.8"/>
+          <rect x="172" y="122" width="66" height="96" fill="url(#holoGrid)"/>
+          <path d="M194 218 V186 C194 176 216 176 216 186 V218 Z" fill="rgba(0, 220, 255, 0.22)" stroke="#7dd3fc" stroke-width="1.5"/>
+
+          <!-- Ярус с курантами -->
+          <rect x="178" y="84" width="54" height="38" fill="url(#holoFill)" stroke="#38bdf8" stroke-width="1.8"/>
+          <rect x="178" y="84" width="54" height="38" fill="url(#holoGrid)"/>
+          <!-- Циферблат курантов -->
+          <circle cx="205" cy="103" r="14" fill="rgba(5, 18, 38, 0.85)" stroke="#facc15" stroke-width="1.8"/>
+          <circle cx="205" cy="103" r="11" stroke="#38bdf8" stroke-width="0.7" stroke-dasharray="2 2"/>
+          <line id="holo-clock-h" x1="205" y1="103" x2="205" y2="95" stroke="#facc15" stroke-width="1.8"/>
+          <line id="holo-clock-m" x1="205" y1="103" x2="213" y2="103" stroke="#ffffff" stroke-width="1.3"/>
+
+          <!-- Восьмерик и высокий шатёр Спасской башни -->
+          <rect x="185" y="64" width="40" height="20" fill="url(#holoFill)" stroke="#38bdf8" stroke-width="1.6"/>
+          <polygon points="183,64 205,22 227,64" fill="url(#holoFill)" stroke="#7dd3fc" stroke-width="1.8"/>
+          <polygon points="183,64 205,22 227,64" fill="url(#holoGrid)"/>
+          <!-- Внутренние рёбра шатра для 3D-объёма -->
+          <line x1="205" y1="22" x2="196" y2="64" stroke="rgba(125, 211, 252, 0.55)" stroke-width="1"/>
+          <line x1="205" y1="22" x2="214" y2="64" stroke="rgba(125, 211, 252, 0.55)" stroke-width="1"/>
+
+          <!-- Рубиново-неоновая звезда на вершине -->
+          <polygon points="205,4 208,11 215,11 209,15 211,22 205,18 199,22 201,15 195,11 202,11" fill="#ff2a4b" stroke="#ffd1d8" stroke-width="0.9"/>
+        </g>
+
+        <!-- 4. Кремлёвская стена с зубцами «ласточкин хвост» -->
+        <g stroke="#00b4ff" stroke-width="1.5">
+          <rect x="46" y="162" width="126" height="56" fill="url(#holoFill)"/>
+          <rect x="46" y="162" width="126" height="56" fill="url(#holoGrid)"/>
+          <rect x="238" y="162" width="132" height="56" fill="url(#holoFill)"/>
+          <rect x="238" y="162" width="132" height="56" fill="url(#holoGrid)"/>
+          <!-- Зубцы -->
+          <path d="M48 162 V154 H55 V157 H59 V154 H66 V162 M74 162 V154 H81 V157 H85 V154 H92 V162 M100 162 V154 H107 V157 H111 V154 H118 V162 M126 162 V154 H133 V157 H137 V154 H144 V162 M152 162 V154 H159 V157 H163 V154 H170 V162" fill="rgba(0,180,255,0.25)"/>
+          <path d="M242 162 V154 H249 V157 H253 V154 H260 V162 M268 162 V154 H275 V157 H279 V154 H286 V162 M294 162 V154 H301 V157 H305 V154 H312 V162 M320 162 V154 H327 V157 H331 V154 H338 V162 M346 162 V154 H353 V157 H357 V154 H364 V162" fill="rgba(0,180,255,0.25)"/>
+        </g>
+
+        <!-- 5. Собор Василия Блаженного (справа в голографической проекции) -->
+        <g stroke="#38bdf8" stroke-width="1.4">
+          <rect x="374" y="146" width="76" height="72" fill="url(#holoFill)"/>
+          <rect x="374" y="146" width="76" height="72" fill="url(#holoGrid)"/>
+          <!-- Центральный шатёр -->
+          <polygon points="398,146 412,88 426,146" fill="url(#holoFill)" stroke="#7dd3fc" stroke-width="1.6"/>
+          <circle cx="412" cy="82" r="5" fill="rgba(56, 210, 255, 0.4)"/>
+          <!-- Боковые купола-луковицы -->
+          <path d="M376 146 C374 130 392 130 390 146 Z" fill="rgba(0, 210, 255, 0.35)"/>
+          <path d="M434 146 C432 130 450 130 448 146 Z" fill="rgba(0, 210, 255, 0.35)"/>
+          <path d="M388 126 C386 112 402 112 400 126 Z" fill="rgba(56, 210, 255, 0.4)"/>
+          <path d="M424 126 C422 112 438 112 436 126 Z" fill="rgba(56, 210, 255, 0.4)"/>
+        </g>
+
+        <!-- Тактические метки проекции как на рентген-схеме -->
+        <g font-family="monospace" font-size="9" fill="#7dd3fc" opacity="0.85">
+          <text x="246" y="42">OBJ: MOSCOW KREMLIN // HOLO-3D</text>
+          <text x="246" y="54">GRID: 55.7525° N, 37.6231° E</text>
+          <circle cx="205" cy="103" r="20" stroke="rgba(56,210,255,0.35)" stroke-dasharray="3 3"/>
+        </g>
+      </svg>
+    `;
+    banner.appendChild(holoDiv);
+
+    // Запускаем ход стрелок на больших курантах голограммы
+    setInterval(() => {
+      const now = new Date();
+      const secA = (now.getSeconds() * 6 - 90) * (Math.PI / 180);
+      const minA = ((now.getMinutes() + now.getSeconds() / 60) * 6 - 90) * (Math.PI / 180);
+      const hEl = document.getElementById('holo-clock-h');
+      const mEl = document.getElementById('holo-clock-m');
+      if (hEl && mEl) {
+        hEl.setAttribute('x2', (205 + Math.cos(minA) * 8).toFixed(2));
+        hEl.setAttribute('y2', (103 + Math.sin(minA) * 8).toFixed(2));
+        mEl.setAttribute('x2', (205 + Math.cos(secA) * 11).toFixed(2));
+        mEl.setAttribute('y2', (103 + Math.sin(secA) * 11).toFixed(2));
+      }
+    }, 250);
+  })();
+} catch (err) { console.error(err); }
