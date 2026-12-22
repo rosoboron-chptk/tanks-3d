@@ -581,3 +581,189 @@
     `;
   };
 })();
+;try {
+  (function addGlowingKremlinTickingClockAndQuizNotes() {
+    // 1. ЯРКОЕ СВЕЧЕНИЕ КРЕМЛЯ, ГОРЯЩАЯ РУБИНОВАЯ ЗВЕЗДА И ТИКАЮЩИЕ СТРЕЛКИ КУРАНТОВ
+    const style = document.createElement('style');
+    style.textContent = `
+      .home-banner .red-square-bg,
+      .home-banner svg.red-square-bg {
+        opacity: 0.82 !important;
+        filter: drop-shadow(0 0 12px rgba(0, 180, 255, 0.85)) drop-shadow(0 0 26px rgba(0, 130, 255, 0.45)) !important;
+        stroke: #38bdf8 !important;
+      }
+      @keyframes rubyStarGlow {
+        0%, 100% {
+          fill: #ff1e42;
+          filter: drop-shadow(0 0 8px #ff1e42) drop-shadow(0 0 18px #ff002b);
+        }
+        50% {
+          fill: #ff5c77;
+          filter: drop-shadow(0 0 16px #ff1e42) drop-shadow(0 0 32px #ff002b) drop-shadow(0 0 48px #ff8fa3);
+        }
+      }
+      .kremlin-ruby-star {
+        animation: rubyStarGlow 1.8s ease-in-out infinite !important;
+        stroke: #ffe4e8 !important;
+        stroke-width: 1 !important;
+      }
+    `;
+    document.head.appendChild(style);
+
+    function enhanceKremlin() {
+      const banner = document.querySelector('.home-banner');
+      if (!banner) return;
+
+      const svg = banner.querySelector('.red-square-bg') || banner.querySelector('svg[viewBox*="340"]');
+      if (!svg || svg.dataset.enhancedKremlin) return;
+      svg.dataset.enhancedKremlin = '1';
+
+      // Находим и подсвечиваем звезду на вершине башни
+      svg.querySelectorAll('polygon').forEach(p => {
+        const pts = (p.getAttribute('points') || '').trim().split(/\s+/);
+        if (pts.length >= 10) {
+          p.classList.add('kremlin-ruby-star');
+        }
+      });
+
+      // Находим циферблат курантов и ставим тикающие стрелки
+      const dial = svg.querySelector('circle[stroke="#facc15"]') || svg.querySelector('circle');
+      if (dial) {
+        const cx = parseFloat(dial.getAttribute('cx'));
+        const cy = parseFloat(dial.getAttribute('cy'));
+        const r = parseFloat(dial.getAttribute('r')) || 9;
+
+        // Убираем старые неподвижные стрелки
+        svg.querySelectorAll('line').forEach(ln => {
+          const x1 = parseFloat(ln.getAttribute('x1'));
+          const y1 = parseFloat(ln.getAttribute('y1'));
+          if (Math.hypot(x1 - cx, y1 - cy) < 2) ln.remove();
+        });
+
+        const ns = 'http://w3.org';
+        const hourHand = document.createElementNS(ns, 'line');
+        hourHand.setAttribute('x1', cx);
+        hourHand.setAttribute('y1', cy);
+        hourHand.setAttribute('stroke', '#facc15');
+        hourHand.setAttribute('stroke-width', '2');
+        hourHand.setAttribute('stroke-linecap', 'round');
+
+        const minHand = document.createElementNS(ns, 'line');
+        minHand.setAttribute('x1', cx);
+        minHand.setAttribute('y1', cy);
+        minHand.setAttribute('stroke', '#ffffff');
+        minHand.setAttribute('stroke-width', '1.4');
+        minHand.setAttribute('stroke-linecap', 'round');
+
+        const secHand = document.createElementNS(ns, 'line');
+        secHand.setAttribute('x1', cx);
+        secHand.setAttribute('y1', cy);
+        secHand.setAttribute('stroke', '#ff2a4b');
+        secHand.setAttribute('stroke-width', '1');
+        secHand.setAttribute('stroke-linecap', 'round');
+
+        const cap = document.createElementNS(ns, 'circle');
+        cap.setAttribute('cx', cx);
+        cap.setAttribute('cy', cy);
+        cap.setAttribute('r', '1.7');
+        cap.setAttribute('fill', '#facc15');
+
+        svg.appendChild(hourHand);
+        svg.appendChild(minHand);
+        svg.appendChild(secHand);
+        svg.appendChild(cap);
+
+        const tickClock = () => {
+          const now = new Date();
+          const s = now.getSeconds();
+          const m = now.getMinutes() + s / 60;
+          const h = (now.getHours() % 12) + m / 60;
+
+          const sAng = (s * 6 - 90) * (Math.PI / 180);
+          const mAng = (m * 6 - 90) * (Math.PI / 180);
+          const hAng = (h * 30 - 90) * (Math.PI / 180);
+
+          hourHand.setAttribute('x2', (cx + Math.cos(hAng) * (r * 0.52)).toFixed(2));
+          hourHand.setAttribute('y2', (cy + Math.sin(hAng) * (r * 0.52)).toFixed(2));
+          minHand.setAttribute('x2', (cx + Math.cos(mAng) * (r * 0.78)).toFixed(2));
+          minHand.setAttribute('y2', (cy + Math.sin(mAng) * (r * 0.78)).toFixed(2));
+          secHand.setAttribute('x2', (cx + Math.cos(sAng) * (r * 0.88)).toFixed(2));
+          secHand.setAttribute('y2', (cy + Math.sin(sAng) * (r * 0.88)).toFixed(2));
+        };
+        tickClock();
+        setInterval(tickClock, 1000);
+      }
+    }
+
+    enhanceKremlin();
+    setTimeout(enhanceKremlin, 500);
+
+    // 2. ТАКТИЧЕСКАЯ СПРАВКА С ОПИСАНИЕМ В ТЕСТЕ ПОСЛЕ КАЖДОГО ОТВЕТА
+    const notesDict = {
+      'листва': 'МДР «Листва» — это машина дистанционного разминирования РВСН, обезвреживающая мины и фугасы на маршруте пусковых установок «Ярс» с помощью направленного СВЧ-излучения.',
+      'птс-4': 'ПТС-4 — это российский гусеничный плавающий транспортёр инженерных войск для десантной переправы артиллерии, автомобилей и личного состава через водные преграды.',
+      'ярс': 'ПГРК РС-24 «Ярс» — это подвижный грунтовый и шахтный ракетный комплекс стратегического назначения с МБР и разделяющейся головной частью; главный компонент наземной ядерной триады РВСН.',
+      'авангард': '«Авангард» — это стратегический ракетный комплекс РВСН с гиперзвуковым планирующим крылатым боевым блоком (скорость свыше 27 Махов).',
+      'сармат': 'РС-28 «Сармат» — это тяжёлый жидкостный стратегический ракетный комплекс шахтного базирования нового поколения.',
+      'кинжал': 'Х-47М2 «Кинжал» — это гиперзвуковой авиационный ракетный комплекс (скорость свыше 10 Махов), размещаемый на перехватчиках МиГ-31К.',
+      'циркон': '3М22 «Циркон» — это первая в мире серийная гиперзвуковая противокорабельная крылатая ракета морского базирования со скоростью около 9 Махов.',
+      'афганит': 'КАЗ «Афганит» — это комплекс активной защиты танка Т-14 «Армата» с радарами АФАР, перехватывающий на подлёте противотанковые ракеты и бронебойные снаряды.',
+      'реликт': 'ДЗ «Реликт» — это встроенная динамическая защита 3-го поколения (Т-90М, Т-80БВМ, Т-72Б3М), разрушающая сердечники подкалиберных и тандемных снарядов.',
+      'бахча-у': '«Бахча-У» — это унифицированный боевой модуль со 100-мм орудием-пусковой установкой 2А70, 30-мм пушкой 2А72 и пулемётом ПКТМ, устанавливаемый на БМП-3 и БМД-4М.',
+      'тмс-65у': 'ТМС-65У — это тепловая машина специальной обработки войск РХБ защиты с авиационным турбореактивным двигателем ВК-1 для дегазации техники и постановки дымовых завес.',
+      'солнцепёк': 'ТОС-1А «Солнцепёк» — это тяжёлая огнемётная система войск РХБ защиты на шасси Т-72 с 24 направляющими для термобарических реактивных снарядов.',
+      'тосочка': 'ТОС-2 «Тосочка» — это тяжёлая огнемётная система нового поколения на колёсном шасси Урал-63706 с собственным краном-манипулятором.',
+      'ур-77': 'УР-77 «Метеорит» («Змей Горыныч») — это установка разминирования инженерных войск, проделывающая проходы в минных полях взрывным способом.',
+      'имр-3м': 'ИМР-3М — это инженерная машина разграждения на шасси Т-90 с бульдозерным отвалом и телескопической стрелой-манипулятором.',
+      'бат-2': 'БАТ-2 — это тяжёлый гусеничный путепрокладчик инженерных войск для расчистки завалов и прокладки колонных путей.',
+      'су-57': 'Су-57 — это российский многофункциональный истребитель пятого поколения с технологиями малозаметности, радаром АФАР Н036 «Белка» и внутренними отсеками вооружения.',
+      'с-500': 'ЗРС С-500 «Прометей» — это зенитная ракетная система дальнего действия и ПРО, способная перехватывать баллистические и гиперзвуковые цели.',
+      'с-400': 'ЗРС С-400 «Триумф» — это зенитная ракетная система большой и средней дальности (до 400 км), одновременно обстреливающая до 80 целей.',
+      'ланцет': '«Ланцет» — это высокоточный барражирующий боеприпас с Х-образным оперением для поражения бронетехники, САУ и РЛС противника.',
+      'красуха-4': '1РЛ257 «Красуха-4» — это наземный комплекс радиоэлектронной борьбы (РЭБ), подавляющий бортовые РЛС самолётов и спутники на дистанции до 300 км.',
+      'борей-а': 'РПКСН проекта 955А «Борей-А» — это стратегические атомные подводные крейсеры 4-го поколения с 16 межконтинентальными ракетами «Булава».',
+      'ясень-м': 'АПЛ проекта 885М «Ясень-М» — это многоцелевые атомные подводные лодки, вооружённые крылатыми ракетами «Калибр», «Оникс» и «Циркон».',
+      'корнет': '9К135 «Корнет» — это переносной противотанковый ракетный комплекс с лазерным наведением и пробитием до 1200–1300 мм брони за динамической защитой.',
+      'ак-12': 'АК-12 — это 5,45-мм автомат Калашникова 5-го поколения, принятый на вооружение ВС РФ в составе боевой экипировки «Ратник».',
+      'витязь': 'ДТ-30ПМ «Витязь» — это двухзвенный гусеничный снегоболотоход (грузоподъёмность 30 т) для работы в Арктике и труднопроходимых районах.'
+    };
+
+    function getNoteForAnswer(qText, ansText) {
+      const low = ansText.toLowerCase();
+      for (const [k, v] of Object.entries(notesDict)) {
+        if (low.includes(k)) return v;
+      }
+      const cleanQ = qText
+        .replace(/^(Какой|Какая|Какое|Какие|Как называется|Сколько|Для какой задачи|К какому роду войск)\s+/i, '')
+        .replace(/\?$/, '')
+        .trim();
+      return `${ansText} — это ${cleanQ.charAt(0).toLowerCase() + cleanQ.slice(1)}.`;
+    }
+
+    document.addEventListener('click', (e) => {
+      const opt = e.target.closest('.quiz-opt');
+      if (!opt) return;
+
+      setTimeout(() => {
+        const card = opt.closest('.quiz-card');
+        if (!card) return;
+        card.querySelectorAll('.quiz-explain-box').forEach(x => x.remove());
+
+        const rightOpt = card.querySelector('.quiz-opt.correct');
+        const rightText = rightOpt ? rightOpt.innerText.trim() : '';
+        const qTitle = card.querySelector('h3') ? card.querySelector('h3').innerText.trim() : '';
+        const explanation = getNoteForAnswer(qTitle, rightText);
+
+        const nextBtnWrap = card.querySelector('#q-next');
+        const noteHtml = `
+          <div class="quiz-explain-box" style="margin-top:14px; padding:12px 16px; background:rgba(0,180,255,0.12); border:1px solid rgba(0,180,255,0.45); border-left:4px solid #facc15; color:#e4f1ff; font-size:13.5px; line-height:1.55;">
+            <div style="color:#facc15; font-weight:900; font-size:12px; letter-spacing:0.8px; text-transform:uppercase; margin-bottom:4px;">📘 Тактическая справка:</div>
+            <div>${explanation}</div>
+          </div>
+        `;
+        if (nextBtnWrap) nextBtnWrap.insertAdjacentHTML('beforebegin', noteHtml);
+        else card.insertAdjacentHTML('beforeend', noteHtml);
+      }, 40);
+    }, true);
+  })();
+} catch (err) { console.error(err); }
