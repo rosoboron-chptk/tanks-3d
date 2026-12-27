@@ -907,3 +907,30 @@
     setInterval(tick, 1000);
   })();
 } catch (err) { console.error(err); }
+;try {
+  (function insertPromoVideoOnHome() {
+    const banner = document.querySelector('.home-banner');
+    if (!banner || document.getElementById('home-promo-video-wrap')) return;
+
+    const videoBox = document.createElement('div');
+    videoBox.id = 'home-promo-video-wrap';
+    videoBox.style.cssText = `
+      max-width: 1200px;
+      margin: 18px auto 10px;
+      padding: 12px;
+      background: rgba(6, 13, 24, 0.9);
+      border: 1px solid #00b4ff;
+      box-shadow: 0 0 24px rgba(0, 180, 255, 0.25);
+    `;
+    videoBox.innerHTML = `
+      <div style="color:#facc15; font-weight:900; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">
+        🎬 Видеопрезентация ВВТ ВС РФ
+      </div>
+      <video controls autoplay muted loop playsinline style="width:100%; max-height:460px; display:block; background:#000; border:1px solid #183d66;">
+        <source src="./promo.mp4" type="video/mp4">
+        Ваш браузер не поддерживает воспроизведение видео.
+      </video>
+    `;
+    banner.insertAdjacentElement('afterend', videoBox);
+  })();
+} catch (e) {}
