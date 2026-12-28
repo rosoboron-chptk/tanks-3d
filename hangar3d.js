@@ -79,9 +79,12 @@
 
     async function ensureThree() {
       if (window.THREE && window.THREE.GLTFLoader) return;
-      await loadScript('https://jsdelivr.net');
-      await loadScript('https://jsdelivr.net');
+      const cdn = 'https://unpkg.com' + '/three@0.128.0';
+      await loadScript(cdn + '/build/three.min.js');
+      await loadScript(cdn + '/examples/js/loaders/GLTFLoader.js');
     }
+
+    
 
     function buildPavilionGeometry() {
       const T = window.THREE;
