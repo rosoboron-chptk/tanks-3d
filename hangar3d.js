@@ -1,21 +1,27 @@
 ;try {
   (function initGrandVirtualHangar3D() {
-    // 1. Размещаем кнопку «🏛️ 3D-Ангар (Прогулка)» в верхней навигации, не закрывая ёлку и Кремль
+    // 1. Добавляем кнопку «🏛️ 3D-Ангар (Прогулка)» в шапку сайта и рядом с «Наша продукция»
     function placeHangarButtonCleanly() {
-      document.querySelectorAll('#open-hangar-btn').forEach(b => b.remove());
-      const topNav = document.querySelector('.nav-pills') || document.querySelector('.tabs') || document.querySelector('header nav');
-      const btn = document.createElement('button');
-      btn.id = 'open-hangar-btn';
-      btn.className = 'ui-btn';
-      btn.style.cssText = 'border-color:#facc15; color:#facc15; font-weight:900; margin-left:8px; box-shadow:0 0 12px rgba(250,204,21,0.28);';
-      btn.innerHTML = '🏛️ 3D-Ангар (Прогулка)';
-      btn.onclick = () => openVirtualHangar(0);
+      document.querySelectorAll('#open-hangar-btn, #open-hangar-btn-header').forEach(b => b.remove());
 
-      if (topNav) {
-        topNav.appendChild(btn);
-      } else {
-        const nyBtn = document.querySelector('.ny-box-btn');
-        if (nyBtn) nyBtn.insertAdjacentElement('afterend', btn);
+      const makeBtn = (id, extraStyle = '') => {
+        const btn = document.createElement('button');
+        btn.id = id;
+        btn.className = 'ui-btn';
+        btn.style.cssText = 'border:1px solid #facc15; background:rgba(250,204,21,0.14); color:#facc15; font-weight:900; padding:7px 14px; cursor:pointer; box-shadow:0 0 12px rgba(250,204,21,0.28); ' + extraStyle;
+        btn.innerHTML = '🏛️ 3D-Ангар (Прогулка)';
+        btn.onclick = () => openVirtualHangar(0);
+        return btn;
+      };
+
+      const header = document.querySelector('header');
+      if (header) {
+        header.appendChild(makeBtn('open-hangar-btn-header', 'margin-left:auto; margin-right:16px;'));
+      }
+
+      const secTitle = document.querySelector('.section-title');
+      if (secTitle) {
+        secTitle.appendChild(makeBtn('open-hangar-btn', 'margin-left:16px; font-size:13px; vertical-align:middle;'));
       }
     }
     placeHangarButtonCleanly();
@@ -79,7 +85,6 @@
 
     function buildGrandPavilion() {
       const T = window.THREE;
-      // Яркое студийно-дневное освещение большого выставочного комплекса
       const hemi = new T.HemisphereLight(0xf0f9ff, 0x334155, 1.55);
       scene.add(hemi);
 
@@ -91,7 +96,6 @@
       fillLight.position.set(-35, 40, -25);
       scene.add(fillLight);
 
-      // Большой полированный пол радиусом 64 метра
       const floor = new T.Mesh(
         new T.CircleGeometry(64, 72),
         new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.2 })
@@ -99,7 +103,6 @@
       floor.rotation.x = -Math.PI / 2;
       scene.add(floor);
 
-      // Кольцевая дорожка и золотая разметка зала
       const trackRing = new T.Mesh(
         new T.RingGeometry(24, 34, 72),
         new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, side: T.DoubleSide })
@@ -116,7 +119,6 @@
       goldLine.position.y = 0.03;
       scene.add(goldLine);
 
-      // Панорамные окна по периметру
       const lowerWall = new T.Mesh(
         new T.CylinderGeometry(63.5, 63.5, 4.5, 64, 1, true),
         new T.MeshStandardMaterial({ color: 0x1e293b, side: T.BackSide })
@@ -131,7 +133,6 @@
       glassWall.position.y = 12.5;
       scene.add(glassWall);
 
-      // Внешний пейзаж за окнами
       const outsideHills = new T.Mesh(
         new T.CylinderGeometry(95, 95, 22, 48, 1, true),
         new T.MeshBasicMaterial({ color: 0x14532d, side: T.BackSide })
@@ -139,7 +140,6 @@
       outsideHills.position.y = 8;
       scene.add(outsideHills);
 
-      // Несущие колонны и висящие под куполом баннеры
       const colGeo = new T.CylinderGeometry(1.1, 1.1, 21, 20);
       const colMat = new T.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.45 });
       const bannerColors = [0x1d4ed8, 0xdc2626, 0x0284c7, 0x15803d];
@@ -159,7 +159,6 @@
         scene.add(banner);
       }
 
-      // Стеклянно-металлический купол
       const dome = new T.Mesh(
         new T.SphereGeometry(63.5, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2.3),
         new T.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.28 })
@@ -167,7 +166,6 @@
       dome.position.y = 20;
       scene.add(dome);
 
-      // Центральная высокая новогодняя ёлка
       const trunk = new T.Mesh(new T.CylinderGeometry(0.45, 0.6, 2.2, 12), new T.MeshStandardMaterial({ color: 0x451a03 }));
       trunk.position.set(0, 1.1, 0);
       scene.add(trunk);
@@ -188,7 +186,6 @@
       scene.add(activeModelsGroup);
       exhibits = [];
 
-      // Берём базу техники напрямую из app.js
       const catalog = (typeof items !== 'undefined' && Array.isArray(items)) ? items : (window.items || []);
       const perHall = 14;
       const hallItems = catalog.slice(hallIndex * perHall, hallIndex * perHall + perHall);
@@ -202,7 +199,6 @@
         const x = Math.cos(angle) * radius;
         const z = Math.sin(angle) * radius;
 
-        // Подиум с подсветкой
         const pod = new T.Mesh(
           new T.CylinderGeometry(5.2, 5.6, 0.3, 36),
           new T.MeshStandardMaterial({ color: 0x0f294a, metalness: 0.45, roughness: 0.35 })
@@ -218,7 +214,6 @@
         ring.position.set(x, 0.31, z);
         activeModelsGroup.add(ring);
 
-        // Временный голографический маркер, пока грузится .glb модель
         const placeholder = new T.Mesh(
           new T.BoxGeometry(3.8, 1.4, 2.2),
           new T.MeshBasicMaterial({ color: 0x00b4ff, wireframe: true })
