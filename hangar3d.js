@@ -1,5 +1,5 @@
 ;try {
-  (function initExactRealScalePavilion3D() {
+  (function initCompletePatriotPavilion1to1() {
     // 1. Кнопка входа в 3D-Ангар в шапке и возле «Наша продукция»
     function placeHangarButtonCleanly() {
       document.querySelectorAll('#open-hangar-btn, #open-hangar-btn-header').forEach(b => b.remove());
@@ -156,105 +156,123 @@
       scene.add(group);
     }
 
-    // Точные паспортные габариты (в метрах) для каждой конкретной машины
+    // Точные индивидуальные размеры (в метрах) по всем правкам
     const EXACT_METERS = [
-      [/авианос|шторм|кузнецов/, 'carrier', 240.0],
+      [/авианос|шторм|кузнецов/, 'carrier', 290.0],
+      [/великий|крейсер/, 'navy', 252.0],
       [/борей/, 'navy', 170.0],
       [/ясень/, 'navy', 139.0],
-      [/варшавянк/, 'navy', 73.8],
-      [/великий|крейсер/, 'navy', 252.0],
-      [/обухов|тральщик/, 'navy', 61.0],
       [/грен|бдк/, 'navy', 135.0],
       [/папанин|ледокол/, 'navy', 114.0],
+      [/варшавянк/, 'navy', 73.8],
+      [/обухов|тральщик/, 'navy', 61.0],
       [/посейдон/, 'navy', 24.0],
-      [/ту-160/, 'air_heavy', 54.1],
-      [/ту-95/, 'air_heavy', 49.1],
+
+      // Крупная авиация (увеличены Ту-95, Ил-76, МиГ-35, Ка-52, Ми-24)
+      [/ту-95/, 'air_heavy', 58.0],
+      [/ил-76|ил-78|а-50/, 'air_heavy', 54.0],
+      [/ту-160/, 'air_heavy', 55.0],
       [/ту-22/, 'air_heavy', 42.4],
-      [/ил-76|ил-78|а-50/, 'air_heavy', 46.6],
       [/ми-26/, 'air', 40.0],
       [/миг-31/, 'air', 22.6],
       [/су-34/, 'air', 23.3],
       [/су-35/, 'air', 21.9],
       [/су-57/, 'air', 20.1],
+      [/миг-35/, 'air', 20.0],
+      [/ми-24|ми-35/, 'air', 21.5],
+      [/ми-28/, 'air', 18.5],
+      [/ка-52/, 'air', 18.0],
+      [/ми-8/, 'air', 21.3],
       [/су-25/, 'air', 15.5],
       [/як-130/, 'air', 11.5],
-      [/ка-52/, 'air', 16.0],
-      [/ми-28/, 'air', 17.9],
-      [/ми-8|ми-35/, 'air', 21.3],
+
+      // БПЛА
       [/охотник|с-70/, 'uav', 19.0],
       [/орион/, 'uav', 16.0],
       [/форпост/, 'uav', 8.5],
       [/орлан/, 'uav', 3.1],
       [/ланцет/, 'uav', 1.65],
-      [/ярс/, 'heavy_long', 22.5],
+
+      // Тягачи с тралами (уменьшен Урал с полуприцепом), РВСН и береговые комплексы (уменьшен А-222 Берег)
       [/сармат/, 'heavy_long', 35.5],
       [/авангард/, 'heavy_long', 26.0],
-      [/чмзап|трал|65225|баз-6403/, 'heavy_long', 21.5],
+      [/ярс/, 'heavy_long', 22.5],
+      [/чмзап|трал|65225|баз-6403/, 'heavy_long', 17.5],
       [/с-400|с-500|с-300/, 'heavy_long', 13.5],
       [/искандер/, 'heavy_long', 13.1],
-      [/бастион|бал|берег/, 'heavy_long', 14.5],
+      [/бастион|бал/, 'heavy_long', 14.5],
+      [/берег|а-222/, 'armor', 11.5],
       [/торнадо|ураган/, 'heavy_long', 11.2],
+      [/витязь|дт-30/, 'heavy_long', 16.0],
+
+      // Танки, САУ, БМП, ПВО
       [/коалиция|2с35/, 'armor', 11.9],
       [/мста|2с19/, 'armor', 11.9],
       [/малка|2с7/, 'armor', 13.1],
       [/тюльпан|2с4/, 'armor', 8.5],
       [/т-14|армата/, 'armor', 10.8],
-      [/т-90|т-80|т-72|бмпт/, 'armor', 9.55],
+      [/т-90|т-80|т-72|бмпт|терминатор/, 'armor', 9.55],
       [/спрут|2с25/, 'armor', 9.77],
+      [/панцирь/, 'armor', 11.8],
+      [/тунгуска|2к22/, 'armor', 7.93],
+      [/бук/, 'armor', 9.3],
+      [/тор/, 'armor', 7.5],
+      [/солнцепёк|тос-1/, 'armor', 7.2],
+      [/урал-4320/, 'armor', 7.36],
       [/бмп-3/, 'armor', 7.2],
       [/бмп-2/, 'armor', 6.73],
       [/бтр-82/, 'armor', 7.65],
       [/бумеранг/, 'armor', 8.8],
       [/курганец/, 'armor', 8.2],
-      [/бмд-4|ракушка|бтр-мдм/, 'light_armored', 6.5],
-      [/нона|хоста|дрок/, 'light_armored', 6.0],
+
+      // Компактные машины: БРДМ-2 уменьшен, БМД-4М, Ракушка, Хоста, Тигр, Тайфун
+      [/брдм/, 'light_armored', 5.75],
+      [/бмд-4|ракушка|бтр-мдм/, 'light_armored', 6.1],
+      [/нона|хоста|2с34|дрок/, 'light_armored', 6.0],
       [/тайфун-к|тайфун-у/, 'light_armored', 8.99],
       [/тайфун-вдв/, 'light_armored', 6.0],
-      [/тигр/, 'light_armored', 5.7],
-      [/панцирь/, 'armor', 11.8],
-      [/бук/, 'armor', 9.3],
-      [/тор/, 'armor', 7.5],
-      [/витязь|дт-30/, 'heavy_long', 16.0]
+      [/тигр/, 'light_armored', 5.7]
     ];
 
     function classifyExhibitExact(item) {
       const n = ((item.name || '') + ' ' + (item.tag || '') + ' ' + (item.id || '')).toLowerCase();
-      const isVehicle = /тайфун|тигр|бтр|бмп|бмд|танк|сау|спрут|нона|ур-77|имр|бат|мту|гмз|бмр|рхм|тмс|арс|тда|камаз|урал|баз|мзкт|трал|витязь|искандер|ярс|сармат|панцирь|тор|бук|с-300|с-400|с-500|оса|тунгуска|шилка|деривация|бастион|бал|берег/.test(n);
+      const isVehicle = /тайфун|тигр|брдм|бтр|бмп|бмд|танк|сау|спрут|нона|хоста|ур-77|имр|бат|мту|гмз|бмр|рхм|тмс|арс|тда|камаз|урал|баз|мзкт|трал|витязь|искандер|ярс|сармат|панцирь|тор|бук|с-300|с-400|с-500|оса|тунгуска|шилка|деривация|бастион|бал|берег|солнцепёк/.test(n);
 
-      if (!isVehicle && /ак-12|ак-103|ак-74|вал|винторез|асвк|свд|6п50|корд|печенег|пкм|рпг|агс|ратник|шмель|гранатом|автомат|винтовк|пулемёт|пистолет|стрелков/.test(n)) {
-        return { kind: 'weapon', targetSize: 1.15, podRadius: 0 };
+      // 1. Всё стрелковое оружие, винтовки и переносной ПТРК «Корнет» -> строго на столик!
+      if (!isVehicle && /корнет|ак-12|ак-103|ак-74|вал|винторез|асвк|свд|6п50|корд|печенег|пкм|рпг|агс|ратник|шмель|гранатом|автомат|винтовк|пулемёт|пистолет|стрелков/.test(n)) {
+        return { kind: 'weapon', targetSize: 1.2, podRadius: 0 };
       }
 
       for (const [rx, kind, meters] of EXACT_METERS) {
         if (rx.test(n)) {
-          const podRadius = (kind === 'carrier' || kind === 'navy') ? 0 : Math.max(4.5, meters * 0.56);
+          const podRadius = (kind === 'carrier' || kind === 'navy') ? 0 : Math.max(4.2, meters * 0.54);
           return { kind, targetSize: meters, podRadius };
         }
       }
-      return { kind: 'armor', targetSize: 8.8, podRadius: 5.8 };
+      return { kind: 'armor', targetSize: 8.5, podRadius: 5.5 };
     }
 
-    // Огромный круглый павильон (радиус 360 м, диаметр 720 м, высота купола 95 м)
+    // Огромный круглый павильон (радиус 380 м, диаметр 760 м)
     function buildMegaRoundPavilion() {
       const T = window.THREE;
       scene.add(new T.HemisphereLight(0xf8fafc, 0x334155, 1.55));
 
       const sun1 = new T.DirectionalLight(0xffffff, 1.2);
-      sun1.position.set(140, 240, 110);
+      sun1.position.set(150, 260, 120);
       scene.add(sun1);
 
       const sun2 = new T.DirectionalLight(0xe0f2fe, 0.8);
-      sun2.position.set(-140, 200, -110);
+      sun2.position.set(-150, 220, -120);
       scene.add(sun2);
 
       const floor = new T.Mesh(
-        new T.CircleGeometry(360, 128),
+        new T.CircleGeometry(380, 128),
         new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.2 })
       );
       floor.rotation.x = -Math.PI / 2;
       scene.add(floor);
 
-      [45, 115, 195, 280].forEach((r, idx) => {
+      [45, 120, 205, 295].forEach((r, idx) => {
         const ring = new T.Mesh(
           new T.RingGeometry(r - 0.45, r + 0.45, 128),
           new T.MeshBasicMaterial({ color: idx % 2 === 0 ? 0xfacc15 : 0x00b4ff, side: T.DoubleSide })
@@ -265,52 +283,52 @@
       });
 
       const wallLower = new T.Mesh(
-        new T.CylinderGeometry(359, 359, 18, 128, 1, true),
+        new T.CylinderGeometry(379, 379, 18, 128, 1, true),
         new T.MeshStandardMaterial({ color: 0x0f172a, side: T.BackSide, roughness: 0.7 })
       );
       wallLower.position.y = 9;
       scene.add(wallLower);
 
       const wallGlass = new T.Mesh(
-        new T.CylinderGeometry(359, 359, 44, 128, 1, true),
+        new T.CylinderGeometry(379, 379, 46, 128, 1, true),
         new T.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.2, side: T.BackSide })
       );
-      wallGlass.position.y = 40;
+      wallGlass.position.y = 41;
       scene.add(wallGlass);
 
-      const colGeo = new T.CylinderGeometry(2.2, 2.2, 62, 20);
+      const colGeo = new T.CylinderGeometry(2.2, 2.2, 64, 20);
       const colMat = new T.MeshStandardMaterial({ color: 0x64748b, metalness: 0.4, roughness: 0.4 });
       const bannerCols = [0xdc2626, 0x1d4ed8, 0xf8fafc, 0x0284c7];
 
       for (let i = 0; i < 40; i++) {
         const a = (i / 40) * Math.PI * 2;
         const col = new T.Mesh(colGeo, colMat);
-        col.position.set(Math.cos(a) * 354, 31, Math.sin(a) * 354);
+        col.position.set(Math.cos(a) * 374, 32, Math.sin(a) * 374);
         scene.add(col);
 
         const banner = new T.Mesh(
           new T.PlaneGeometry(11, 18),
           new T.MeshBasicMaterial({ color: bannerCols[i % bannerCols.length], side: T.DoubleSide })
         );
-        banner.position.set(Math.cos(a) * 235, 56, Math.sin(a) * 235);
-        banner.lookAt(0, 56, 0);
+        banner.position.set(Math.cos(a) * 245, 58, Math.sin(a) * 245);
+        banner.lookAt(0, 58, 0);
         scene.add(banner);
       }
 
       const solidDome = new T.Mesh(
-        new T.SphereGeometry(360, 80, 32, 0, Math.PI * 2, 0, Math.PI / 2.6),
+        new T.SphereGeometry(380, 80, 32, 0, Math.PI * 2, 0, Math.PI / 2.6),
         new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, side: T.BackSide })
       );
       solidDome.position.y = 24;
       scene.add(solidDome);
 
-      [75, 160, 245].forEach((rad, idx) => {
+      [80, 170, 260].forEach((rad, idx) => {
         const lightRing = new T.Mesh(
           new T.RingGeometry(rad - 2.2, rad + 2.2, 96),
           new T.MeshBasicMaterial({ color: 0xe0f2fe, side: T.DoubleSide })
         );
         lightRing.rotation.x = Math.PI / 2;
-        lightRing.position.y = 102 - idx * 12;
+        lightRing.position.y = 106 - idx * 12;
         scene.add(lightRing);
       });
 
@@ -333,30 +351,33 @@
       topStar.position.set(0, 14.5, 0);
       scene.add(topStar);
 
-      // Гигантский бассейн ВМФ (z = -245, ширина 420 м, глубина 115 м)
+      // Огромный бассейн ВМФ (z = -255, ширина 480 м, глубина 130 м)
       const poolWall = new T.Mesh(
-        new T.BoxGeometry(420, 1.4, 118),
+        new T.BoxGeometry(480, 1.4, 134),
         new T.MeshStandardMaterial({ color: 0x0f294a, roughness: 0.4 })
       );
-      poolWall.position.set(0, 0.7, -245);
+      poolWall.position.set(0, 0.7, -255);
       scene.add(poolWall);
 
       const poolWater = new T.Mesh(
-        new T.PlaneGeometry(412, 110),
+        new T.PlaneGeometry(472, 126),
         new T.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.35 })
       );
       poolWater.rotation.x = -Math.PI / 2;
-      poolWater.position.set(0, 1.42, -245);
+      poolWater.position.set(0, 1.42, -255);
       scene.add(poolWater);
     }
 
+    // Нормальный широкий трап-мостик, заходящий прямо на взлётную палубу авианосца без зазора
     function buildCarrierStairs(deckX, deckZ, deckWidth, deckHeight, deckLength) {
       const T = window.THREE;
-      const stairX = deckX - deckWidth / 2 - 6.0;
-      const steps = 42;
+      // Ставим трап прямо у борта палубы (в пределах ширины палубы)
+      const stairX = deckX - deckWidth * 0.28;
+      const steps = 46;
       const stepH = deckHeight / steps;
       const stepD = 0.45;
-      const startZ = deckZ + deckLength / 2 + steps * stepD;
+      const hullEdgeZ = deckZ + deckLength * 0.42;
+      const startZ = hullEdgeZ + steps * stepD;
 
       const stepMat = new T.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 });
       const railMat = new T.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5 });
@@ -364,39 +385,51 @@
       for (let i = 0; i <= steps; i++) {
         const y = i * stepH;
         const z = startZ - i * stepD;
-        const step = new T.Mesh(new T.BoxGeometry(3.2, 0.16, 0.55), stepMat);
+        const step = new T.Mesh(new T.BoxGeometry(3.6, 0.18, 0.58), stepMat);
         step.position.set(stairX, y, z);
         scene.add(step);
 
         if (i % 3 === 0) {
-          [-1.45, 1.45].forEach(rx => {
-            const post = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 1.05, 8), railMat);
-            post.position.set(stairX + rx, y + 0.52, z);
+          [-1.65, 1.65].forEach(rx => {
+            const post = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 1.1, 8), railMat);
+            post.position.set(stairX + rx, y + 0.55, z);
             scene.add(post);
           });
         }
       }
 
-      const bridge = new T.Mesh(new T.BoxGeometry(9.5, 0.28, 3.4), stepMat);
-      bridge.position.set(stairX + 4.0, deckHeight, deckZ + deckLength / 2 - 1.5);
+      // Широкая переходная аппарель прямо на палубу
+      const bridge = new T.Mesh(new T.BoxGeometry(4.2, 0.25, 12.0), stepMat);
+      bridge.position.set(stairX, deckHeight, hullEdgeZ - 5.0);
       scene.add(bridge);
 
       carrierDeckBounds = {
-        minX: deckX - deckWidth / 2 - 4,
-        maxX: deckX + deckWidth / 2 + 4,
-        minZ: deckZ - deckLength / 2,
-        maxZ: deckZ + deckLength / 2 + 4,
-        deckY: deckHeight + 1.68,
+        minX: deckX - deckWidth * 0.48,
+        maxX: deckX + deckWidth * 0.48,
+        minZ: deckZ - deckLength * 0.48,
+        maxZ: deckZ + deckLength * 0.48,
+        deckY: deckHeight + 1.72,
         stairX,
-        stairStartZ: startZ,
-        stairTopZ: deckZ + deckLength / 2
+        stairStartZ: startZ + 1.5,
+        stairTopZ: hullEdgeZ - 6.0
       };
     }
 
     function populateAllInOneHall() {
       const T = window.THREE;
       exhibits = [];
-      const catalog = (typeof items !== 'undefined' && Array.isArray(items)) ? items : (window.items || []);
+      const catalog = (typeof items !== 'undefined' && Array.isArray(items)) ? [...items] : (window.items ? [...window.items] : []);
+
+      // Гарантируем наличие крейсера «Пётр Великий» в экспозиции ВМФ
+      if (!catalog.some(it => /великий/i.test((it.name || '') + (it.id || '')))) {
+        catalog.push({
+          id: 'petr_velikiy',
+          name: 'ТАРКР «Пётр Великий» (пр. 11442)',
+          short: 'Тяжёлый атомный ракетный крейсер Северного флота ВМФ РФ',
+          glb: './petr_velikiy.glb',
+          specs: [['Водоизмещение', '25 860 т'], ['Длина', '252 м'], ['Вооружение', '20 ПКР П-700 «Гранит», ЗРК С-300Ф «Форт»']]
+        });
+      }
 
       const groundGroup = [];
       const airGroup = [];
@@ -413,7 +446,7 @@
         else groundGroup.push({ item: it, cls });
       });
 
-      // 1. ЕДИНАЯ ОРУЖЕЙНАЯ ВИТРИНА (Весь стрелковый арсенал на одном длинном столе при z = 22)
+      // 1. ЕДИНЫЙ ОРУЖЕЙНЫЙ СТОЛИК (Все винтовки, автоматы и ПТРК «Корнет» при z = 22)
       if (weaponGroup.length > 0) {
         const slotW = 2.0;
         const totalW = Math.max(8, weaponGroup.length * slotW + 2);
@@ -435,9 +468,9 @@
 
         addPatriotStand(
           0, tableZ + 1.15, 0, tableZ + 8,
-          'Стрелковое вооружение и экипировка ВС РФ',
-          `Единый оружейный стенд (${weaponGroup.length} образцов)`,
-          [['Автоматы и винтовки', 'АК-12, АК-103, АС «Вал», ВСС, АСВК'], ['Пулемёты и гранатомёты', '«Корд», «Печенег», РПГ, АГС'], ['Экипировка', 'Боевой комплект «Ратник»']]
+          'Стрелковое вооружение и ПТРК «Корнет»',
+          `Единая оружейная экспозиция (${weaponGroup.length} образцов)`,
+          [['Автоматы и винтовки', 'АК-12, АК-103, АС «Вал», ВСС, АСВК'], ['Пулемёты и ПТРК', '«Корд», «Печенег», ПТРК «Корнет», РПГ'], ['Экипировка', 'Боевой комплект «Ратник»']]
         );
 
         weaponGroup.forEach(({ item, cls }, idx) => {
@@ -456,31 +489,31 @@
         });
       }
 
-      // 2. БАССЕЙН ВМФ (Гигантский авианосец 240 м + корабли и подлодки 1:1 при z = -245)
+      // 2. БАССЕЙН ВМФ (Гигантский авианосец 290 м + крейсер «Пётр Великий» и подлодки 1:1 при z = -255)
       if (carrierObj) {
-        const cx = -110, cz = -245;
-        addPatriotStand(cx, cz + 62, cx, cz + 80, carrierObj.item.name, carrierObj.item.short, carrierObj.item.specs);
-        exhibits.push({ x: cx, z: cz + 56, item: carrierObj.item, radius: 36 });
+        const cx = -135, cz = -255;
+        addPatriotStand(cx, cz + 68, cx, cz + 88, carrierObj.item.name, carrierObj.item.short, carrierObj.item.specs);
+        exhibits.push({ x: cx, z: cz + 62, item: carrierObj.item, radius: 42 });
         loadModelIntoSpot(carrierObj.item, cx, 1.0, cz, carrierObj.cls.targetSize, Math.PI / 2, (sizeAfterScale) => {
-          const deckH = Math.max(11.0, sizeAfterScale.y * 0.46);
+          const deckH = Math.max(12.5, sizeAfterScale.y * 0.45);
           buildCarrierStairs(cx, cz, sizeAfterScale.x, deckH, sizeAfterScale.z);
         });
       }
 
       navyGroup.forEach(({ item, cls }, idx) => {
-        const nx = 15 + idx * 58;
-        const nz = -245;
-        addPatriotStand(nx, nz + 62, nx, nz + 80, item.name, item.short, item.specs);
-        exhibits.push({ x: nx, z: nz + 56, item, radius: 28 });
+        const nx = -10 + idx * 54;
+        const nz = -255;
+        addPatriotStand(nx, nz + 68, nx, nz + 88, item.name, item.short, item.specs);
+        exhibits.push({ x: nx, z: nz + 62, item, radius: 30 });
         loadModelIntoSpot(item, nx, 1.05, nz, cls.targetSize, Math.PI / 2);
       });
 
-      // 3. АВИАЦИОННЫЙ ПЕРРОН (Правое крыло зала: x = 115 и x = 225, с шагом 68 м под размах Ту-160)
+      // 3. АВИАЦИОННЫЙ ПЕРРОН (Правое крыло зала: x = 115 и x = 235)
       airGroup.forEach(({ item, cls }, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
-        const ax = 115 + col * 110;
-        const az = 165 - row * 68;
+        const ax = 115 + col * 120;
+        const az = 175 - row * 72;
 
         createPodium(ax, az, cls.podRadius);
         addPatriotStand(ax - cls.podRadius - 1.5, az, ax - 50, az, item.name, item.short, item.specs);
@@ -489,13 +522,13 @@
         loadModelIntoSpot(item, ax, 0.26, az, cls.targetSize, -Math.PI / 2);
       });
 
-      // 4. ВСЁ НАЗЕМНОЕ ВООРУЖЕНИЕ, ТАНКИ, САУ, ПВО, РВСН И БПЛА (5 широких рядов с шагом 36 м)
-      const colsX = [-265, -195, -125, -55, 42];
+      // 4. ВСЁ НАЗЕМНОЕ ВООРУЖЕНИЕ, ТАНКИ, САУ, ПВО, РВСН И БПЛА
+      const colsX = [-275, -202, -130, -58, 42];
       groundGroup.forEach(({ item, cls }, idx) => {
         const colIdx = idx % colsX.length;
         const rowIdx = Math.floor(idx / colsX.length);
         const gx = colsX[colIdx];
-        const gz = 195 - rowIdx * 36;
+        const gz = 205 - rowIdx * 36;
 
         createPodium(gx, gz, cls.podRadius);
         let baseY = 0.26;
@@ -536,50 +569,71 @@
       scene.add(ring);
     }
 
+    // Резервный поиск пути к .glb, чтобы отображались абсолютно все модели из каталога
+    function resolveModelCandidates(item) {
+      const list = [];
+      const add = (p) => {
+        if (!p || typeof p !== 'string') return;
+        if (!/\.(glb|gltf)$/i.test(p)) return;
+        const norm = (!p.startsWith('http') && !p.startsWith('./') && !p.startsWith('/')) ? ('./' + p) : p;
+        if (!list.includes(norm)) list.push(norm);
+      };
+      add(item.glb);
+      add(item.model);
+      add(item.src);
+      add(item.file);
+      if (item.id) {
+        add(`./${item.id}.glb`);
+        add(`./models/${item.id}.glb`);
+      }
+      return list;
+    }
+
     function loadModelIntoSpot(item, x, baseY, z, targetSize, rotY, onReady) {
       const T = window.THREE;
-      let rawPath = item.glb || item.model || item.src || item.file || '';
-      if (rawPath && !rawPath.startsWith('http') && !rawPath.startsWith('./') && !rawPath.startsWith('/')) {
-        rawPath = './' + rawPath;
-      }
-      if (!rawPath || !gltfLoader) return;
+      const candidates = resolveModelCandidates(item);
+      if (!candidates.length || !gltfLoader) return;
 
       const isSprut = /спрут|2с25/i.test((item.name || '') + (item.id || ''));
 
-      gltfLoader.load(rawPath, (gltf) => {
-        const model = gltf.scene;
-        model.updateMatrixWorld(true);
+      const tryLoad = (idx) => {
+        if (idx >= candidates.length) return;
+        gltfLoader.load(candidates[idx], (gltf) => {
+          const model = gltf.scene;
+          model.updateMatrixWorld(true);
 
-        const meshBox = new T.Box3();
-        model.traverse(child => {
-          if (child.isMesh) {
-            if (isSprut) {
-              child.material = new T.MeshStandardMaterial({ color: 0x3b4d36, roughness: 0.55, metalness: 0.25 });
+          const meshBox = new T.Box3();
+          model.traverse(child => {
+            if (child.isMesh) {
+              if (isSprut) {
+                child.material = new T.MeshStandardMaterial({ color: 0x3b4d36, roughness: 0.55, metalness: 0.25 });
+              }
+              meshBox.expandByObject(child);
             }
-            meshBox.expandByObject(child);
-          }
-        });
+          });
 
-        const size = meshBox.isEmpty() ? new T.Box3().setFromObject(model).getSize(new T.Vector3()) : meshBox.getSize(new T.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const scale = targetSize / maxDim;
-        model.scale.setScalar(scale);
-        model.rotation.y = rotY;
-        model.updateMatrixWorld(true);
+          const size = meshBox.isEmpty() ? new T.Box3().setFromObject(model).getSize(new T.Vector3()) : meshBox.getSize(new T.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = targetSize / maxDim;
+          model.scale.setScalar(scale);
+          model.rotation.y = rotY;
+          model.updateMatrixWorld(true);
 
-        const finalBox = new T.Box3();
-        model.traverse(child => {
-          if (child.isMesh) finalBox.expandByObject(child);
-        });
-        if (finalBox.isEmpty()) finalBox.setFromObject(model);
+          const finalBox = new T.Box3();
+          model.traverse(child => {
+            if (child.isMesh) finalBox.expandByObject(child);
+          });
+          if (finalBox.isEmpty()) finalBox.setFromObject(model);
 
-        const center = finalBox.getCenter(new T.Vector3());
-        const size2 = finalBox.getSize(new T.Vector3());
-        model.position.set(x - center.x, baseY - finalBox.min.y, z - center.z);
-        scene.add(model);
+          const center = finalBox.getCenter(new T.Vector3());
+          const size2 = finalBox.getSize(new T.Vector3());
+          model.position.set(x - center.x, baseY - finalBox.min.y, z - center.z);
+          scene.add(model);
 
-        if (typeof onReady === 'function') onReady(size2);
-      });
+          if (typeof onReady === 'function') onReady(size2);
+        }, undefined, () => tryLoad(idx + 1));
+      };
+      tryLoad(0);
     }
 
     function showExhibitCard(item) {
@@ -601,9 +655,9 @@
         const wrap = document.getElementById('hangar-canvas-wrap');
         scene = new T.Scene();
         scene.background = new T.Color(0x0f172a);
-        scene.fog = new T.FogExp2(0x0f172a, 0.0010);
+        scene.fog = new T.FogExp2(0x0f172a, 0.0009);
 
-        camera = new T.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 800);
+        camera = new T.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 850);
         camera.position.set(0, 1.72, 42);
 
         renderer = new T.WebGLRenderer({ antialias: true });
@@ -678,9 +732,9 @@
           camera.position.y += (targetCamY - camera.position.y) * 0.2;
 
           const distFromCenter = Math.hypot(camera.position.x, camera.position.z);
-          if (distFromCenter > 348) {
-            camera.position.x *= 348 / distFromCenter;
-            camera.position.z *= 348 / distFromCenter;
+          if (distFromCenter > 368) {
+            camera.position.x *= 368 / distFromCenter;
+            camera.position.z *= 368 / distFromCenter;
           }
 
           let best = null, minD = 999;
