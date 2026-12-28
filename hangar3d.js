@@ -1,5 +1,5 @@
 ;try {
-  (function initCompletePatriotPavilion1to1() {
+  (function initExactRepoModelsPavilion3D() {
     // 1. Кнопка входа в 3D-Ангар в шапке и возле «Наша продукция»
     function placeHangarButtonCleanly() {
       document.querySelectorAll('#open-hangar-btn, #open-hangar-btn-header').forEach(b => b.remove());
@@ -156,21 +156,77 @@
       scene.add(group);
     }
 
-    // Точные индивидуальные размеры (в метрах) по всем правкам
+    // Точная карта реальных файлов из репозитория rosoboron-chptk
+    const EXACT_REPO_FILES = [
+      [/авианос|шторм/, './project_23000e_shtorm_aircraft_carrier.glb'],
+      [/великий|крейсер/, './models/petr_velikiy.glb'],
+      [/ил-76/, './il-76.glb'],
+      [/ту-95/, './tu-95m_with_rds-37-compressed.glb'],
+      [/ту-22/, './tupolev_tu-22m3_strategic_bomber.glb'],
+      [/миг-35/, './mig-35_9.61-compressed.glb'],
+      [/су-35/, './sukhoi_su-35_fighter_jet.glb'],
+      [/су-25/, './su-25.glb'],
+      [/ми-24/, './mi24.glb'],
+      [/ми-35/, './mi-35m_hind_desant__russian_army_warno_mod.glb'],
+      [/ми-28/, './mi-28nm_lmur__russian_army_warno_mod.glb'],
+      [/ми-8/, './mi-8amtsh_transport__russian_army_warno_mod.glb'],
+      [/ка-52/, './pbr_kamov_ka-52-compressed.glb'],
+      [/герань/, './geranium-2.glb'],
+      [/zala|зала/, './zala_421_16e2.glb'],
+      [/терминатор|бмпт/, './bmpt_terminator__russian_army_warno_mod-compressed.glb'],
+      [/т-90м.*арена|арена-м/, './t-90m_arena-m_mbt__russian_army_warno_mod.glb'],
+      [/т-90м|прорыв/, './t-90m_-_russia.glb'],
+      [/т-90ам/, './uralvagonzavod_t-90am_main_battle_tank.glb'],
+      [/т-90с/, './t-90s_mbt__russian_army_warno_mod.glb'],
+      [/т-14|армата/, './t-14_armata_mbt__russian_army_warno_mod.glb'],
+      [/т-80/, './b168fbca1f6c4ad0ad4e45b7a22f52bc.glb'],
+      [/т-72/, './t-72b3m_mbt__russian_army_warno_mod-compressed.glb'],
+      [/спрут|2с25/, './sprut-sdm_1_tank_no_material.glb'],
+      [/бмп-3ф|морск/, './bmp-3f_-_russia.glb'],
+      [/бмп-3/, './bmp-3_kaktus_era__russian_army_warno_mod.glb'],
+      [/бтр-82.*решёт|экран/, './btr-82at_cage_armour__russian_army_warno.glb'],
+      [/бтр-82/, './btr-82at_apc__russian_army_warno_mod.glb'],
+      [/ракушка|бтр-мдм/, './bmd-4-based_rakushka_with_textures.-сбалансированный-compressed-максимум-compressed.glb'],
+      [/брдм/, './brdm-2_scout_car__russian_army_warno_mod.glb'],
+      [/мт-лб/, './mt-lbm_kord__russian_army_warno_mod.glb'],
+      [/тайфун-к/, './typhoon-k_kamaz_mrap__russian_army_warno_mod.glb'],
+      [/тайфун-вдв.*30/, './typhoon-vdv_30mm__russian_vdv_warno_mod.glb'],
+      [/тайфун-вдв.*корд/, './typhoon-vdv_kord__russian_vdv_warno_mod.glb'],
+      [/тайфун-вдв/, './typhoon-vdv_base__russian_vdv_warno_mod.glb'],
+      [/урал-4320/, './ural-4320_soviet-army_truck-compressed.glb'],
+      [/камаз-5350/, './kamaz-5350_truck__russian_army_warno_mod.glb'],
+      [/чмзап|трал/, './chmzap_9990-073__-4420.glb'],
+      [/коалиция|2с35/, './2s35_koalitsiya-sv.glb'],
+      [/хоста|2с34/, './2s34_khosta_spm__russian_army_warno_mod.glb'],
+      [/ураган|бм-27/, './bm-27_uragan.glb'],
+      [/солнцепёк|тос-1/, './tos-1a_solntsepyok__russian_army_warno_mod-compressed.glb'],
+      [/искандер/, './iskander-m_tel__russian_army_warno_mod.glb'],
+      [/берег|а-222/, './a-222_bereg_self-propelled_artillery.glb'],
+      [/ур-77|метеорит/, './ur-77_meteorit__russian_army_warno_mod.glb'],
+      [/панцирь/, './pantsir-s1_spaagm__russian_army_warno_mod-compressed.glb'],
+      [/тунгуска|2к22/, './zprk_2k22_tunguska-compressed.glb'],
+      [/деривация|2с38/, './2s38_derivatsiya-pvo__russian_army_warno.glb'],
+      [/бук-м3/, './buk-m3_sam_telar__russian_army_warno_mod.glb'],
+      [/тор-м2/, './tor-m2_sam__russian_army_warno_mod.glb'],
+      [/с-300/, './s-300v_antey_telar__russian_army_warno_mod.glb'],
+      [/с-350|витязь/, './s-350_vityaz_tel__russian_army_warno_mod.glb'],
+      [/92н6|рлс/, './s-400_92n6_radar__russian_army_warno_mod.glb'],
+      [/тягач с-400/, './s-400_tractor_truck__russian_army_warno_mod.glb'],
+      [/с-400/, './s-400_triumf_tel__russian_army_warno_mod.glb'],
+      [/орсис|t-5000|винтовк/, './orsis_t-5000m (1).glb'],
+      [/ак-103|автомат/, './ak_103.glb'],
+      [/рпг-26/, './-26rpg-26rpg.glb'],
+      [/корнет/, './kornet_atgm_launcher__russian_army_warno_mod.glb']
+    ];
+
+    // Точные реальные размеры (в метрах)
     const EXACT_METERS = [
-      [/авианос|шторм|кузнецов/, 'carrier', 290.0],
+      [/авианос|шторм|кузнецов/, 'carrier', 300.0],
       [/великий|крейсер/, 'navy', 252.0],
       [/борей/, 'navy', 170.0],
       [/ясень/, 'navy', 139.0],
-      [/грен|бдк/, 'navy', 135.0],
-      [/папанин|ледокол/, 'navy', 114.0],
-      [/варшавянк/, 'navy', 73.8],
-      [/обухов|тральщик/, 'navy', 61.0],
-      [/посейдон/, 'navy', 24.0],
-
-      // Крупная авиация (увеличены Ту-95, Ил-76, МиГ-35, Ка-52, Ми-24)
-      [/ту-95/, 'air_heavy', 58.0],
-      [/ил-76|ил-78|а-50/, 'air_heavy', 54.0],
+      [/ил-76|ил-78|а-50/, 'air_heavy', 75.0],
+      [/ту-95/, 'air_heavy', 62.0],
       [/ту-160/, 'air_heavy', 55.0],
       [/ту-22/, 'air_heavy', 42.4],
       [/ми-26/, 'air', 40.0],
@@ -178,69 +234,47 @@
       [/су-34/, 'air', 23.3],
       [/су-35/, 'air', 21.9],
       [/су-57/, 'air', 20.1],
-      [/миг-35/, 'air', 20.0],
-      [/ми-24|ми-35/, 'air', 21.5],
+      [/миг-35/, 'air', 21.0],
+      [/ми-24|ми-35/, 'air', 22.0],
       [/ми-28/, 'air', 18.5],
-      [/ка-52/, 'air', 18.0],
+      [/ка-52/, 'air', 19.0],
       [/ми-8/, 'air', 21.3],
       [/су-25/, 'air', 15.5],
       [/як-130/, 'air', 11.5],
-
-      // БПЛА
-      [/охотник|с-70/, 'uav', 19.0],
-      [/орион/, 'uav', 16.0],
-      [/форпост/, 'uav', 8.5],
-      [/орлан/, 'uav', 3.1],
-      [/ланцет/, 'uav', 1.65],
-
-      // Тягачи с тралами (уменьшен Урал с полуприцепом), РВСН и береговые комплексы (уменьшен А-222 Берег)
-      [/сармат/, 'heavy_long', 35.5],
-      [/авангард/, 'heavy_long', 26.0],
-      [/ярс/, 'heavy_long', 22.5],
-      [/чмзап|трал|65225|баз-6403/, 'heavy_long', 17.5],
-      [/с-400|с-500|с-300/, 'heavy_long', 13.5],
+      [/герань/, 'uav', 3.5],
+      [/zala|зала/, 'uav', 3.2],
+      [/чмзап|трал/, 'heavy_long', 17.5],
+      [/с-400|с-500|с-300|с-350/, 'heavy_long', 13.5],
       [/искандер/, 'heavy_long', 13.1],
-      [/бастион|бал/, 'heavy_long', 14.5],
       [/берег|а-222/, 'armor', 11.5],
-      [/торнадо|ураган/, 'heavy_long', 11.2],
-      [/витязь|дт-30/, 'heavy_long', 16.0],
-
-      // Танки, САУ, БМП, ПВО
+      [/ураган|бм-27/, 'heavy_long', 11.2],
       [/коалиция|2с35/, 'armor', 11.9],
-      [/мста|2с19/, 'armor', 11.9],
-      [/малка|2с7/, 'armor', 13.1],
-      [/тюльпан|2с4/, 'armor', 8.5],
       [/т-14|армата/, 'armor', 10.8],
       [/т-90|т-80|т-72|бмпт|терминатор/, 'armor', 9.55],
       [/спрут|2с25/, 'armor', 9.77],
       [/панцирь/, 'armor', 11.8],
       [/тунгуска|2к22/, 'armor', 7.93],
+      [/деривация|2с38/, 'armor', 8.5],
       [/бук/, 'armor', 9.3],
       [/тор/, 'armor', 7.5],
       [/солнцепёк|тос-1/, 'armor', 7.2],
-      [/урал-4320/, 'armor', 7.36],
+      [/урал-4320|камаз-5350/, 'armor', 7.36],
       [/бмп-3/, 'armor', 7.2],
-      [/бмп-2/, 'armor', 6.73],
       [/бтр-82/, 'armor', 7.65],
-      [/бумеранг/, 'armor', 8.8],
-      [/курганец/, 'armor', 8.2],
-
-      // Компактные машины: БРДМ-2 уменьшен, БМД-4М, Ракушка, Хоста, Тигр, Тайфун
       [/брдм/, 'light_armored', 5.75],
-      [/бмд-4|ракушка|бтр-мдм/, 'light_armored', 6.1],
-      [/нона|хоста|2с34|дрок/, 'light_armored', 6.0],
-      [/тайфун-к|тайфун-у/, 'light_armored', 8.99],
-      [/тайфун-вдв/, 'light_armored', 6.0],
-      [/тигр/, 'light_armored', 5.7]
+      [/ракушка|бтр-мдм/, 'light_armored', 6.1],
+      [/хоста|2с34/, 'light_armored', 6.0],
+      [/тайфун-к/, 'light_armored', 8.99],
+      [/тайфун-вдв/, 'light_armored', 6.0]
     ];
 
     function classifyExhibitExact(item) {
       const n = ((item.name || '') + ' ' + (item.tag || '') + ' ' + (item.id || '')).toLowerCase();
-      const isVehicle = /тайфун|тигр|брдм|бтр|бмп|бмд|танк|сау|спрут|нона|хоста|ур-77|имр|бат|мту|гмз|бмр|рхм|тмс|арс|тда|камаз|урал|баз|мзкт|трал|витязь|искандер|ярс|сармат|панцирь|тор|бук|с-300|с-400|с-500|оса|тунгуска|шилка|деривация|бастион|бал|берег|солнцепёк/.test(n);
+      const isVehicle = /тайфун|тигр|брдм|бтр|бмп|бмд|танк|сау|спрут|нона|хоста|ур-77|имр|бат|мту|гмз|бмр|рхм|тмс|арс|тда|камаз|урал|баз|мзкт|трал|витязь|искандер|ярс|сармат|панцирь|тор|бук|с-300|с-350|с-400|с-500|оса|тунгуска|шилка|деривация|бастион|бал|берег|солнцепёк|мт-лб/.test(n);
 
-      // 1. Всё стрелковое оружие, винтовки и переносной ПТРК «Корнет» -> строго на столик!
-      if (!isVehicle && /корнет|ак-12|ак-103|ак-74|вал|винторез|асвк|свд|6п50|корд|печенег|пкм|рпг|агс|ратник|шмель|гранатом|автомат|винтовк|пулемёт|пистолет|стрелков/.test(n)) {
-        return { kind: 'weapon', targetSize: 1.2, podRadius: 0 };
+      // Все винтовки, автоматы, РПГ и переносной ПТРК «Корнет» -> строго на столик!
+      if (!isVehicle && /орсис|t-5000|корнет|ак-12|ак-103|ак-74|вал|винторез|асвк|свд|6п50|корд|печенег|пкм|рпг|агс|ратник|шмель|гранатом|автомат|винтовк|пулемёт|пистолет|стрелков/.test(n)) {
+        return { kind: 'weapon', targetSize: 1.25, podRadius: 0 };
       }
 
       for (const [rx, kind, meters] of EXACT_METERS) {
@@ -252,7 +286,6 @@
       return { kind: 'armor', targetSize: 8.5, podRadius: 5.5 };
     }
 
-    // Огромный круглый павильон (радиус 380 м, диаметр 760 м)
     function buildMegaRoundPavilion() {
       const T = window.THREE;
       scene.add(new T.HemisphereLight(0xf8fafc, 0x334155, 1.55));
@@ -351,16 +384,16 @@
       topStar.position.set(0, 14.5, 0);
       scene.add(topStar);
 
-      // Огромный бассейн ВМФ (z = -255, ширина 480 м, глубина 130 м)
+      // Бассейн ВМФ по центру северного сектора (z = -255, ширина 520 м)
       const poolWall = new T.Mesh(
-        new T.BoxGeometry(480, 1.4, 134),
+        new T.BoxGeometry(520, 1.4, 134),
         new T.MeshStandardMaterial({ color: 0x0f294a, roughness: 0.4 })
       );
       poolWall.position.set(0, 0.7, -255);
       scene.add(poolWall);
 
       const poolWater = new T.Mesh(
-        new T.PlaneGeometry(472, 126),
+        new T.PlaneGeometry(512, 126),
         new T.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.35 })
       );
       poolWater.rotation.x = -Math.PI / 2;
@@ -368,10 +401,8 @@
       scene.add(poolWater);
     }
 
-    // Нормальный широкий трап-мостик, заходящий прямо на взлётную палубу авианосца без зазора
     function buildCarrierStairs(deckX, deckZ, deckWidth, deckHeight, deckLength) {
       const T = window.THREE;
-      // Ставим трап прямо у борта палубы (в пределах ширины палубы)
       const stairX = deckX - deckWidth * 0.28;
       const steps = 46;
       const stepH = deckHeight / steps;
@@ -398,7 +429,6 @@
         }
       }
 
-      // Широкая переходная аппарель прямо на палубу
       const bridge = new T.Mesh(new T.BoxGeometry(4.2, 0.25, 12.0), stepMat);
       bridge.position.set(stairX, deckHeight, hullEdgeZ - 5.0);
       scene.add(bridge);
@@ -420,13 +450,13 @@
       exhibits = [];
       const catalog = (typeof items !== 'undefined' && Array.isArray(items)) ? [...items] : (window.items ? [...window.items] : []);
 
-      // Гарантируем наличие крейсера «Пётр Великий» в экспозиции ВМФ
+      // Добавляем ТАРКР «Пётр Великий» в экспозицию ВМФ
       if (!catalog.some(it => /великий/i.test((it.name || '') + (it.id || '')))) {
         catalog.push({
           id: 'petr_velikiy',
           name: 'ТАРКР «Пётр Великий» (пр. 11442)',
           short: 'Тяжёлый атомный ракетный крейсер Северного флота ВМФ РФ',
-          glb: './petr_velikiy.glb',
+          glb: './models/petr_velikiy.glb',
           specs: [['Водоизмещение', '25 860 т'], ['Длина', '252 м'], ['Вооружение', '20 ПКР П-700 «Гранит», ЗРК С-300Ф «Форт»']]
         });
       }
@@ -446,7 +476,7 @@
         else groundGroup.push({ item: it, cls });
       });
 
-      // 1. ЕДИНЫЙ ОРУЖЕЙНЫЙ СТОЛИК (Все винтовки, автоматы и ПТРК «Корнет» при z = 22)
+      // 1. ЕДИНЫЙ ОРУЖЕЙНЫЙ СТОЛИК (Все винтовки, автоматы, РПГ и ПТРК «Корнет» при z = 22)
       if (weaponGroup.length > 0) {
         const slotW = 2.0;
         const totalW = Math.max(8, weaponGroup.length * slotW + 2);
@@ -470,7 +500,7 @@
           0, tableZ + 1.15, 0, tableZ + 8,
           'Стрелковое вооружение и ПТРК «Корнет»',
           `Единая оружейная экспозиция (${weaponGroup.length} образцов)`,
-          [['Автоматы и винтовки', 'АК-12, АК-103, АС «Вал», ВСС, АСВК'], ['Пулемёты и ПТРК', '«Корд», «Печенег», ПТРК «Корнет», РПГ'], ['Экипировка', 'Боевой комплект «Ратник»']]
+          [['Автоматы и винтовки', 'АК-103, ОРСИС Т-5000М, АС «Вал», ВСС'], ['Гранатомёты и ПТРК', 'РПГ-26 «Аглень», ПТРК «Корнет»'], ['Экипировка', 'Боевой комплект «Ратник»']]
         );
 
         weaponGroup.forEach(({ item, cls }, idx) => {
@@ -489,9 +519,9 @@
         });
       }
 
-      // 2. БАССЕЙН ВМФ (Гигантский авианосец 290 м + крейсер «Пётр Великий» и подлодки 1:1 при z = -255)
+      // 2. БАССЕЙН ВМФ: АВИАНОСЕЦ «ШТОРМ» ПО ЦЕНТРУ (x = 0, z = -255), «ПЁТР ВЕЛИКИЙ» И КОРАБЛИ РЯДОМ
       if (carrierObj) {
-        const cx = -135, cz = -255;
+        const cx = 0, cz = -255;
         addPatriotStand(cx, cz + 68, cx, cz + 88, carrierObj.item.name, carrierObj.item.short, carrierObj.item.specs);
         exhibits.push({ x: cx, z: cz + 62, item: carrierObj.item, radius: 42 });
         loadModelIntoSpot(carrierObj.item, cx, 1.0, cz, carrierObj.cls.targetSize, Math.PI / 2, (sizeAfterScale) => {
@@ -501,19 +531,21 @@
       }
 
       navyGroup.forEach(({ item, cls }, idx) => {
-        const nx = -10 + idx * 54;
+        const side = idx % 2 === 0 ? 1 : -1;
+        const step = Math.floor(idx / 2) + 1;
+        const nx = side * (85 + step * 52);
         const nz = -255;
         addPatriotStand(nx, nz + 68, nx, nz + 88, item.name, item.short, item.specs);
         exhibits.push({ x: nx, z: nz + 62, item, radius: 30 });
         loadModelIntoSpot(item, nx, 1.05, nz, cls.targetSize, Math.PI / 2);
       });
 
-      // 3. АВИАЦИОННЫЙ ПЕРРОН (Правое крыло зала: x = 115 и x = 235)
+      // 3. АВИАЦИОННЫЙ ПЕРРОН (Правое крыло зала)
       airGroup.forEach(({ item, cls }, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const ax = 115 + col * 120;
-        const az = 175 - row * 72;
+        const az = 175 - row * 74;
 
         createPodium(ax, az, cls.podRadius);
         addPatriotStand(ax - cls.podRadius - 1.5, az, ax - 50, az, item.name, item.short, item.specs);
@@ -569,22 +601,28 @@
       scene.add(ring);
     }
 
-    // Резервный поиск пути к .glb, чтобы отображались абсолютно все модели из каталога
+    // Поиск точного .glb файла по словарю репозитория и полям item
     function resolveModelCandidates(item) {
       const list = [];
       const add = (p) => {
         if (!p || typeof p !== 'string') return;
-        if (!/\.(glb|gltf)$/i.test(p)) return;
-        const norm = (!p.startsWith('http') && !p.startsWith('./') && !p.startsWith('/')) ? ('./' + p) : p;
+        const clean = p.split('?')[0].trim();
+        if (!/\.(glb|gltf)$/i.test(clean)) return;
+        const norm = (!clean.startsWith('http') && !clean.startsWith('./') && !clean.startsWith('/')) ? ('./' + clean) : clean;
         if (!list.includes(norm)) list.push(norm);
       };
-      add(item.glb);
-      add(item.model);
-      add(item.src);
-      add(item.file);
+
+      const searchKey = ((item.name || '') + ' ' + (item.id || '')).toLowerCase();
+      for (const [rx, repoFile] of EXACT_REPO_FILES) {
+        if (rx.test(searchKey)) add(repoFile);
+      }
+
+      Object.values(item).forEach(val => add(val));
+
       if (item.id) {
-        add(`./${item.id}.glb`);
-        add(`./models/${item.id}.glb`);
+        const rawId = String(item.id).trim();
+        add(`./${rawId}.glb`);
+        add(`./models/${rawId}.glb`);
       }
       return list;
     }
