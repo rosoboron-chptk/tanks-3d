@@ -224,9 +224,12 @@
 
         exhibits.push({ x, z, item });
 
-        const glbUrl = item.src || '';
-        if (glbUrl && gltfLoader) {
-          gltfLoader.load(glbUrl, (gltf) => {
+        let rawPath = item.glb || item.model || item.src || item.file || '';
+        if (rawPath && !rawPath.startsWith('http') && !rawPath.startsWith('./') && !rawPath.startsWith('/')) {
+          rawPath = './' + rawPath;
+        }
+        if (rawPath && gltfLoader) {
+          gltfLoader.load(rawPath, (gltf) => {
             activeModelsGroup.remove(placeholder);
             const model = gltf.scene;
             const box = new T.Box3().setFromObject(model);
